@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout('Solicitud incorrecta', ~{::.page})}">
+<body>
+<div class="page">
+    <section class="container">
+        <h1>400 - Solicitud incorrecta</h1>
+        <p>La solicitud no pudo procesarse. Verifica los datos e intenta nuevamente.</p>
+        <a th:href="@{/}" role="button">Volver al inicio</a>
+    </section>
+</div>
+</body>
+</html>

@@ -1,0 +1,72 @@
+:root {
+    --blanco: #fff;
+    --azul-oscuro: #003054;   /* barra superior */
+    --azul-marca: #005a94;    /* tarjeta urgencias, títulos */
+    --pico-primary: var(--azul-marca);
+    --pico-primary-background: var(--azul-marca);
+    --pico-primary-hover: #0a6fb0;
+    --pico-primary-hover-background: #0a6fb0;
+    --pico-nav-element-spacing-vertical: 0;
+    --pico-font-family: "PT Sans", system-ui, sans-serif;
+}
+
+h1, h2, h3 {
+    font-family: "Bitter", Georgia, serif;
+    color: var(--azul-marca);
+}
+
+.site-header { background: var(--azul-oscuro); }
+.site-header a,
+.site-header strong { color: var(--blanco); }
+.site-header a:hover { color: #4cc3ff; }
+.brand-logo {
+    display: block;
+    width: auto;
+    height: 3rem;
+}
+
+.hero {
+    padding: 5rem 0;
+    background: linear-gradient(90deg, #f3efe8 0%, #d9d3c8 100%);
+    /* o: background: url("/img/hero.jpg") center/cover; con tu propia imagen */
+}
+
+.card {
+    border-radius: 1.5rem;
+    text-align: center;
+    box-shadow: 0 4px 14px rgba(0,0,0,.2);
+}
+.card-urgencias {
+    background: var(--azul-marca);
+}
+.card-urgencias h3,
+.card-urgencias p { color: var(--blanco); }
+.card .tel {
+    font-family: "Bitter", serif;
+    font-size: 2rem;
+    font-weight: 700;
+}
+
+.tel {
+    color: var(--blanco);
+}
+
+.form-message {
+    padding: 1rem;
+    border-radius: 0.5rem;
+}
+
+.form-message-success {
+    color: #155724;
+    background: #d4edda;
+}
+
+.form-message-error {
+    color: #721c24;
+    background: #f8d7da;
+}
+
+.field-error {
+    display: block;
+    color: #b42318;
+}

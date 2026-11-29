@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout('Agendar cita', ~{::.page})}">
+<body>
+<div class="page">
+    <section class="container">
+        <h1>Agendar cita</h1>
+        <p class="form-message form-message-success" role="status"
+           th:if="${mensajeExito}" th:text="${mensajeExito}"></p>
+
+        <form th:action="@{/citas}" th:object="${cita}" method="post">
+            <fieldset>
+                <legend>Datos del cliente</legend>
+                <label for="clienteNombre">Nombre</label>
+                <input th:field="*{cliente.nombre}" id="clienteNombre" type="text"
+                       th:attr="aria-invalid=${validacionRealizada != null ? #fields.hasErrors('cliente.nombre') : null}">
+                <small class="field-error" th:errors="*{cliente.nombre}"></small>
+
+                <label for="clienteDni">DNI</label>
+                <input th:field="*{cliente.dni}" id="clienteDni" type="text"
+                       th:attr="aria-invalid=${validacionRealizada != null ? #fields.hasErrors('cliente.dni') : null}">
+                <small class="field-error" th:errors="*{cliente.dni}"></small>
+
+                <label for="clienteTelefono">Teléfono</label>
+                <input th:field="*{cliente.telefono}" id="clienteTelefono" type="tel"
+                       th:attr="aria-invalid=${validacionRealizada != null ? #fields.hasErrors('cliente.telefono') : null}">
+                <small class="field-error" th:errors="*{cliente.telefono}"></small>
+            </fieldset>
+
+            <hr>
+
+            <fieldset>
+                <legend>Datos de la mascota</legend>
+                <label for="mascotaNombre">Nombre</label>
+                <input th:field="*{mascota.nombre}" id="mascotaNombre" type="text"
+                       th:attr="aria-invalid=${validacionRealizada != null ? #fields.hasErrors('mascota.nombre') : null}">
+                <small class="field-error" th:errors="*{mascota.nombre}"></small>
+
+                <label for="mascotaRaza">Raza</label>
+                <input th:field="*{mascota.raza}" id="mascotaRaza" type="text"
+                       th:attr="aria-invalid=${validacionRealizada != null ? #fields.hasErrors('mascota.raza') : null}">
+                <small class="field-error" th:errors="*{mascota.raza}"></small>
+
+                <label for="mascotaEspecie">Especie</label>
+                <select th:field="*{mascota.especie}" id="mascotaEspecie"
+                        th:attr="aria-invalid=${validacionRealizada != null ? #fields.hasErrors('mascota.especie') : null}">
+                    <option value="">Selecciona una especie</option>
+                    <option th:each="especie : ${especies}"
+                            th:value="${especie}"
+                            th:text="${especie.etiqueta}"></option>
+                </select>
+                <small class="field-error" th:errors="*{mascota.especie}"></small>
+
+                <label for="fechaNacimiento">Fecha de nacimiento</label>
+                <input th:field="*{mascota.fechaNacimiento}" id="fechaNacimiento" type="date"
+                       th:attr="aria-invalid=${validacionRealizada != null ? #fields.hasErrors('mascota.fechaNacimiento') : null}">
+                <small class="field-error" th:errors="*{mascota.fechaNacimiento}"></small>
+            </fieldset>
+
+            <hr>
+
+            <fieldset>
+                <legend>Datos de la cita</legend>
+                <label for="servicio">Servicio</label>
+                <select th:field="*{servicio}" id="servicio"
+                        th:attr="aria-invalid=${validacionRealizada != null ? #fields.hasErrors('servicio') : null}">
+                    <option value="">Selecciona un servicio</option>
+                    <option th:each="s : ${servicios}" th:value="${s}" th:text="${s.etiqueta}"></option>
+                </select>
+                <small class="field-error" th:errors="*{servicio}"></small>
+
+                <label for="fechaHora">Fecha y hora</label>
+                <input type="datetime-local" th:field="*{fechaHora}" id="fechaHora"
+                       th:attr="aria-invalid=${validacionRealizada != null ? #fields.hasErrors('fechaHora') : null}">
+                <small class="field-error" th:errors="*{fechaHora}"></small>
+            </fieldset>
+
+            <p class="form-message form-message-error" role="alert"
+               th:if="${mensajeError}" th:text="${mensajeError}"></p>
+            <button type="submit">Agendar</button>
+        </form>
+    </section>
+</div>
+</body>
+</html>
