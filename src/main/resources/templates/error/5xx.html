@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout('Error del servidor', ~{::.page})}">
+<body>
+<div class="page">
+    <section class="container">
+        <h1>Error del servidor</h1>
+        <p>Ocurrió un problema inesperado. Intenta nuevamente más tarde.</p>
+        <a th:href="@{/}" role="button">Volver al inicio</a>
+    </section>
+</div>
+</body>
+</html>

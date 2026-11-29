@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout('Inicio', ~{::.page})}">
+<body>
+<div class="page">
+    <section class="hero">
+        <div class="container">
+            <h1>Agenda tu cita</h1>
+            <h2>Somos especialistas veterinarios</h2>
+        </div>
+    </section>
+
+    <section class="container">
+        <div class="grid">
+            <article class="card card-urgencias">
+                <h3>URGENCIAS</h3>
+                <p>Perros y gatos</p>
+                <span class="tel">55 5536 9137</span>
+            </article>
+            <article class="card">
+                <h3>CITAS</h3>
+                <p>General y especialidades</p>
+                <a role="button" th:href="@{/citas/crear}">Agendar en línea</a>
+            </article>
+        </div>
+    </section>
+</div>
+</body>
+</html>

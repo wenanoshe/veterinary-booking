@@ -1,74 +1,101 @@
 # AGENTS.md
 
-## Stack (verified against `pom.xml` / `dependency:tree`)
+## Stack
 
-Spring Boot **4.1.1** · Spring Framework **7.0.9** · Java **21** (`maven.compiler.release=21`) · embedded Tomcat 11 · Thymeleaf views (no REST layer yet).
-Base package `com.example.demo`, artifactId `demo`, `spring.application.name=demo`.
+Spring Boot **4.2.0** · Java **21** (`maven.compiler.release=21`) · embedded
+Tomcat · Spring MVC · Thymeleaf · Spring Data JPA · H2.
 
-## Commands — always `./mvnw`
+Base package: `com.deltavet` · artifactId: `agendamiento` · application name:
+`deltavet`.
 
-`mvn` is **not installed** on this machine. The wrapper is `distributionType=only-script` (downloads Maven 3.10.0 on first use; `maven-wrapper.jar` is gitignored).
+This is a server-rendered MVC application; there is no REST API.
+
+## Commands — always use `./mvnw`
+
+Maven is not installed globally. The wrapper downloads Maven 3.10.0 when first
+run; `maven-wrapper.jar` is intentionally gitignored.
 
 | Task | Command |
 | --- | --- |
-| Run (dev, port 8080) | `./mvnw spring-boot:run` |
+| Run locally on port 8080 | `./mvnw spring-boot:run` |
 | Run on another port | `./mvnw spring-boot:run -Dspring-boot.run.arguments=--server.port=9090` |
-| **Full gate** | `./mvnw verify` → compile + tests + format + lint + bug scan |
-| Test all | `./mvnw test` |
-| One test class | `./mvnw test -Dtest=DemoApplicationTests` |
-| One test method | `./mvnw test -Dtest=DemoApplicationTests#contextLoads` |
-| Fix formatting | `./mvnw spotless:apply` |
-| Package | `./mvnw package` → fat jar `target/demo-0.0.1-SNAPSHOT.jar` |
-| Run packaged | `java -jar target/demo-0.0.1-SNAPSHOT.jar` |
-| Clean | `./mvnw clean` |
+| **Full quality gate** | `./mvnw verify` |
+| Run all tests | `./mvnw test` |
+| Run test class | `./mvnw test -Dtest=DeltaApplicationTests` |
+| Run one test method | `./mvnw test -Dtest=DeltaApplicationTests#contextLoads` |
+| Apply formatting | `./mvnw spotless:apply` |
+| Package | `./mvnw package` |
+| Run packaged app | `java -jar target/agendamiento-0.0.1-SNAPSHOT.jar` |
+| Clean build output | `./mvnw clean` |
 
-**`./mvnw verify` is the gate, not `./mvnw test`.** `test` alone skips all three quality plugins, because they are bound to the `verify` phase.
+`./mvnw verify` is the full gate: it compiles, tests, checks formatting,
+Checkstyle, and SpotBugs. `./mvnw test` does not run the quality plugins.
+There is no CI workflow in this repository yet.
 
-There is still **no CI config** in this repo (no `.github/`), so `verify` only runs locally unless you wire it up.
+## Current application
 
-## Boot 4 gotchas — these will bite you
+- `DeltaApplication` is the Spring Boot entry point. Components in
+  `com.deltavet.*` are discovered automatically.
+- `/` renders the home page (`templates/inicio.html`).
+- `/citas/crear` renders the appointment form. It collects client, pet, and
+  appointment data in separate sections and creates all three records on
+  submission; it does not look up existing clients or pets.
+- `/citas/` renders the appointment directory (`templates/citas/lista.html`).
+- `/h2-console` exposes the H2 web console during local development.
+- `application.properties` configures the app name, H2 in-memory database,
+  JPA schema updates, SQL logging, H2 console, and Thymeleaf caching.
+- H2 JDBC URL: `jdbc:h2:mem:veterinaria`; username `sa`, no password. Data is
+  ephemeral and is lost when the application stops.
+- `ValidationMessages.properties` contains Spanish Bean Validation messages.
+  Field errors are rendered below their form controls; `aria-invalid` is
+  omitted before validation and reflects each field's result after a failed
+  submission.
+- The appointment submission is transactional and rejects another active
+  appointment at an already-booked date and time.
 
-1. **Jackson 3, not 2.** JSON uses `tools.jackson.databind.*`. `com.fasterxml.jackson.databind.ObjectMapper` is not on the classpath and will not compile.
-2. **Starter names changed.** `spring-boot-starter-webmvc` (not `-web`, which is deprecated) and `spring-boot-starter-webmvc-test` (not `-test`). Test starters are per-module slices: `spring-boot-starter-data-jpa-test` for `@DataJpaTest`, `spring-boot-starter-jdbc-test` for `@JdbcTest`. Every `*-test` starter pulls `spring-boot-starter-test` transitively (JUnit, Mockito, AssertJ, Hamcrest, JSONAssert, Awaitility, XMLUnit, JsonPath, spring-test/MockMvc).
-3. **JUnit 6** (`junit-jupiter` 6.0.3) — JUnit 5 API shape, 6.x coordinates. `junit-jupiter-params` is already present.
-4. **The H2 console works only because devtools is on the classpath.** The `spring-boot-h2console` jar ships `META-INF/spring-devtools.properties` → `defaults.spring.h2.console.enabled=true`. Without devtools the console 404s unless you set `spring.h2.console.enabled=true` yourself. URL is `/h2-console` (302 → `/h2-console/`).
-5. **There is no persistence layer yet.** `com.h2database:h2` is `runtime` scope but no JDBC/JPA starter exists, so Spring creates **no DataSource** and the H2 console has nothing to connect to. Adding entities requires `spring-boot-starter-data-jpa` plus an explicit `spring.datasource.url` for H2.
-6. Mockito "self-attaching" / "Java agent loaded dynamically" warnings on JDK 21 are harmless noise from `mockito-core` 5.23 — not a failure.
-7. DevTools is `optional` + `runtime` scope: active under `spring-boot:run` and the IDE, absent from the packaged jar. Its restart thread shows up as `restartedMain` in logs.
+## Domain model
 
-## Quality gates — `./mvnw verify`
+- `Cliente` stores name, DNI, and telephone number. It has a one-to-many
+  relationship with pets and appointments.
+- `Mascota` stores name, breed, species, and birth date; each pet belongs to
+  one client and can have multiple appointments.
+- `Cita` belongs to one client and one pet, and stores service type, date/time,
+  and status.
+- Enum display labels are Spanish; Java type, field, and method names are
+  English.
 
-There is no separate "typecheck" step in Java: **`javac` is the type checker**, and `verify` runs it. The three plugins below cover format, lint, and bug patterns.
+## Spring Boot 4 notes
 
-| Plugin | Goal | Config | Fix by |
-| --- | --- | --- | --- |
-| `spotless-maven-plugin` 3.10.4 | Formatter (palantir-java-format) | `pom.xml` | `./mvnw spotless:apply` |
-| `maven-checkstyle-plugin` 3.6.0 | Lint (style + correctness) | `config/checkstyle/checkstyle.xml` | fix by hand |
-| `spotbugs-maven-plugin` 4.10.5.0 | Bug patterns (NPE, leaks) | `config/spotbugs/exclude.xml` | fix by hand |
+- Use `spring-boot-starter-webmvc` and `spring-boot-starter-webmvc-test`;
+  avoid the deprecated `spring-boot-starter-web`.
+- The project uses Spring Data JPA, Jakarta Bean Validation, and H2. The H2
+  console is explicitly enabled in `application.properties`; it does not rely
+  on DevTools.
+- Spring Boot 4 uses Jackson 3 (`tools.jackson.databind.*`) if JSON support is
+  added. Do not introduce Jackson 2 imports.
+- Test dependencies use Boot 4's module-specific test starter. Consult
+  `pom.xml` before adding another test starter.
+- Mockito dynamic-agent warnings on JDK 21 may appear during tests; they are
+  harmless unless the test process exits unsuccessfully.
 
-Plus `maven-enforcer-plugin` (version inherited from the Boot parent) at `validate`: requires JDK ≥ 21, Maven ≥ 3.9, no duplicate dependency versions.
+## Quality and style
 
-Rules that will bite you here:
-
-- **Do not add formatting rules to the Checkstyle ruleset.** `Indentation`, `LineLength`, `WhitespaceAround` and friends are owned by Spotless. Enabling both means the formatter moves the code, Checkstyle complains, forever. The ruleset is deliberately curated to exclude them.
-- **`HideUtilityClassConstructor` false-positives on Spring beans.** `DemoApplication` carries `@SuppressWarnings("checkstyle:hideutilityclassconstructor")`; do the same on any `@Component`/`@Configuration` class with only static members. The `SuppressWarningsHolder` + `SuppressWarningsFilter` pair in the ruleset is what makes that work.
-- **Checkstyle modules belong under `TreeWalker`, not `Checker`.** Putting a `TreeWalker` rule directly under `Checker` fails the build with "not allowed as a child in Checker".
-- **`MissingJavadocType` is a warning, not an error** — the build stays green, but public types without Javadoc are reported. Promote it to `error` once the codebase is documented.
-- **SpotBugs excludes `EI_EXPOSE_REP`/`EI_EXPOSE_REP2`** because they fire on every Spring entity/DTO getter. Add to `config/spotbugs/exclude.xml` rather than silencing individual classes.
-
-## Current state — read before extending
-
-- `DemoApplication` — `@SpringBootApplication` entrypoint.
-- `HelloController` — `@GetMapping("/hello")` → Thymeleaf view `hello`, model attribute `mensaje`.
-- `src/main/resources/templates/hello.html` — the only template.
-- `application.properties` — a single line: `spring.application.name=demo`.
-- `/` returns **404** (no index page).
-- Anything under `com.example.demo.*` is picked up by component scan automatically; the app name and jar name both derive from `demo`, so renaming the base package means updating `DemoApplication`'s package declaration, the test package, and `spring.application.name`.
-
-## Conventions observed
-
-- Formatting is **Spotless/palantir style: 4 spaces**, no tabs, imports sorted and grouped. The Spring Initializr default was tabs; `spotless:apply` converted the codebase on 2026-10-19. Do not hand-format against it — run `./mvnw spotless:apply`.
-- Java identifiers are English; the one existing controller uses **Spanish** for user-facing copy and model attribute names (`mensaje`, "Funciona", "Hola"). Mirror that for user-facing text here, keep identifiers and comments in English.
-- Commits are Conventional Commits with a scope, e.g. `core: Initial commit`.
-- `.gitattributes` pins `/mvnw` to LF and `*.cmd` to CRLF — do not "normalize" line endings.
-- `HELP.md` (generic Spring Initializr text) and `.idea/` are gitignored on purpose.
+- Java formatting is owned by Spotless with palantir-java-format. Use
+  `./mvnw spotless:apply`; do not hand-format against it.
+- Use four spaces, no tabs, sorted imports, and no wildcard imports.
+- Do not add formatting rules such as `Indentation`, `LineLength`, or
+  `WhitespaceAround` to Checkstyle. Spotless owns formatting.
+- Checkstyle configuration is `config/checkstyle/checkstyle.xml`;
+  SpotBugs exclusions are in `config/spotbugs/exclude.xml`.
+- Checkstyle modules belong under `TreeWalker`, not directly under `Checker`.
+- `MissingJavadocType` is currently a warning. SpotBugs excludes
+  `EI_EXPOSE_REP` and `EI_EXPOSE_REP2` for entity/DTO getters.
+- Java identifiers and comments are English. User-facing text is Spanish.
+- Commit messages follow the repository's Conventional Commit style, for
+  example `core: configure DeltaVet project and dependencies`.
+- Before creating any commit, check that `README.md` reflects the changes;
+  update it when needed and include the documentation update with the relevant
+  work unit.
+- `.gitattributes` pins `/mvnw` to LF and `*.cmd` to CRLF; do not normalize
+  line endings.
+- `HELP.md` and `.idea/` are intentionally gitignored.

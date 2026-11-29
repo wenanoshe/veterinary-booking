@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout('Página no encontrada', ~{::.page})}">
+<body>
+<div class="page">
+    <section class="container">
+        <h1>404 - Página no encontrada</h1>
+        <p>La página que buscas no existe o fue movida.</p>
+        <a th:href="@{/}" role="button">Volver al inicio</a>
+    </section>
+</div>
+</body>
+</html>
