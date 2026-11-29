@@ -56,8 +56,8 @@ java -jar target/demo-0.0.1-SNAPSHOT.jar
 
 ```bash
 ./mvnw test                                     # all tests
-./mvnw test -Dtest=DemoApplicationTests        # one class
-./mvnw test -Dtest=DemoApplicationTests#contextLoads   # one method
+./mvnw test -Dtest=DeltaApplicationTests        # one class
+./mvnw test -Dtest=DeltaApplicationTests#contextLoads   # one method
 ```
 
 ## Quality gate
@@ -95,7 +95,7 @@ The enforcer requires JDK ≥ 21, Maven ≥ 3.9, and no duplicate dependency ver
 ### Notes on the ruleset
 
 - The Checkstyle ruleset **deliberately omits formatting modules** (`Indentation`, `LineLength`, `WhitespaceAround`, …). Those belong to Spotless. Running both over the same concern means the formatter moves the code and the linter complains, forever.
-- `HideUtilityClassConstructor` false-positives on Spring beans, so `DemoApplication` carries `@SuppressWarnings("checkstyle:hideutilityclassconstructor")`. Do the same for any `@Component`/`@Configuration` class that only has static members.
+- `HideUtilityClassConstructor` false-positives on Spring beans, so `DeltaApplication` carries `@SuppressWarnings("checkstyle:hideutilityclassconstructor")`. Do the same for any `@Component`/`@Configuration` class that only has static members.
 - `MissingJavadocType` is a **warning**, not an error. The build stays green, but public types without Javadoc get reported. Promote it to `error` once the codebase is documented.
 - SpotBugs excludes `EI_EXPOSE_REP` / `EI_EXPOSE_REP2`, which fire on every Spring entity or DTO getter where returning the internal reference is the intended contract.
 - The JDK 21 warnings about a dynamically loaded Java agent and Mockito self-attaching are expected and harmless.

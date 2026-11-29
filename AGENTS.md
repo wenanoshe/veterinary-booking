@@ -51,19 +51,19 @@ Plus `maven-enforcer-plugin` (version inherited from the Boot parent) at `valida
 Rules that will bite you here:
 
 - **Do not add formatting rules to the Checkstyle ruleset.** `Indentation`, `LineLength`, `WhitespaceAround` and friends are owned by Spotless. Enabling both means the formatter moves the code, Checkstyle complains, forever. The ruleset is deliberately curated to exclude them.
-- **`HideUtilityClassConstructor` false-positives on Spring beans.** `DemoApplication` carries `@SuppressWarnings("checkstyle:hideutilityclassconstructor")`; do the same on any `@Component`/`@Configuration` class with only static members. The `SuppressWarningsHolder` + `SuppressWarningsFilter` pair in the ruleset is what makes that work.
+- **`HideUtilityClassConstructor` false-positives on Spring beans.** `DeltaApplication` carries `@SuppressWarnings("checkstyle:hideutilityclassconstructor")`; do the same on any `@Component`/`@Configuration` class with only static members. The `SuppressWarningsHolder` + `SuppressWarningsFilter` pair in the ruleset is what makes that work.
 - **Checkstyle modules belong under `TreeWalker`, not `Checker`.** Putting a `TreeWalker` rule directly under `Checker` fails the build with "not allowed as a child in Checker".
 - **`MissingJavadocType` is a warning, not an error** — the build stays green, but public types without Javadoc are reported. Promote it to `error` once the codebase is documented.
 - **SpotBugs excludes `EI_EXPOSE_REP`/`EI_EXPOSE_REP2`** because they fire on every Spring entity/DTO getter. Add to `config/spotbugs/exclude.xml` rather than silencing individual classes.
 
 ## Current state — read before extending
 
-- `DemoApplication` — `@SpringBootApplication` entrypoint.
+- `DeltaApplication` — `@SpringBootApplication` entrypoint.
 - `HelloController` — `@GetMapping("/hello")` → Thymeleaf view `hello`, model attribute `mensaje`.
-- `src/main/resources/templates/hello.html` — the only template.
+- `src/main/resources/templates/inicio.html` — the only template.
 - `application.properties` — a single line: `spring.application.name=demo`.
 - `/` returns **404** (no index page).
-- Anything under `com.example.demo.*` is picked up by component scan automatically; the app name and jar name both derive from `demo`, so renaming the base package means updating `DemoApplication`'s package declaration, the test package, and `spring.application.name`.
+- Anything under `com.example.demo.*` is picked up by component scan automatically; the app name and jar name both derive from `demo`, so renaming the base package means updating `DeltaApplication`'s package declaration, the test package, and `spring.application.name`.
 
 ## Conventions observed
 
