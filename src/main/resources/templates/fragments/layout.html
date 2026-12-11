@@ -24,6 +24,7 @@
             <li><a th:href="@{/}">Inicio</a></li>
             <li><a class="nav-cta" role="button" th:href="@{/citas/crear}">Agendar cita</a></li>
             <li th:if="${userRole == 'CLIENTE'}"><a th:href="@{/citas/mis-citas}">Mis citas</a></li>
+            <li th:if="${userRole == 'RECEPCIONISTA'}"><a th:href="@{/reportes}">Reportes</a></li>
             <li th:if="${userRole == ''}"><a th:href="@{/acceso}">Acceso</a></li>
             <li th:if="${userRole == ''}"><a th:href="@{/registro}">Registro</a></li>
             <li th:if="${userRole != ''}">
