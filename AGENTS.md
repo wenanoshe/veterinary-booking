@@ -51,7 +51,9 @@ There is no CI workflow in this repository yet.
   omitted before validation and reflects each field's result after a failed
   submission.
 - The appointment submission is transactional and rejects another active
-  appointment at an already-booked date and time.
+  appointment at an already-booked date and time in the same branch.
+- `config/SedeDataLoader` loads two sample branches (Medellín and Bogotá, with
+  placeholder addresses) when the table is empty.
 
 ## Domain model
 
@@ -59,8 +61,9 @@ There is no CI workflow in this repository yet.
   relationship with pets and appointments.
 - `Mascota` stores name, breed, species, and birth date; each pet belongs to
   one client and can have multiple appointments.
-- `Cita` belongs to one client and one pet, and stores service type, date/time,
-  and status.
+- `Sede` stores a branch name and address.
+- `Cita` belongs to one client, one pet, and one branch, and stores service
+  type, date/time, and status.
 - Enum display labels are Spanish; Java type, field, and method names are
   English.
 

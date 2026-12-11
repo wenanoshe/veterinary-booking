@@ -9,6 +9,7 @@ import com.deltavet.model.TipoServicio;
 import com.deltavet.repository.CitaRepository;
 import com.deltavet.repository.ClienteRepository;
 import com.deltavet.repository.MascotaRepository;
+import com.deltavet.repository.SedeRepository;
 import jakarta.validation.Valid;
 import org.springframework.stereotype.Controller;
 import org.springframework.transaction.annotation.Transactional;
@@ -27,8 +28,14 @@ public class CitaController {
     private final ClienteRepository clienteRepository;
     private final MascotaRepository mascotaRepository;
 
+    private final SedeRepository sedeRepository;
+
     public CitaController(
-            CitaRepository citaRepository, ClienteRepository clienteRepository, MascotaRepository mascotaRepository) {
+            CitaRepository citaRepository,
+            ClienteRepository clienteRepository,
+            MascotaRepository mascotaRepository,
+            SedeRepository sedeRepository) {
+        this.sedeRepository = sedeRepository;
         this.citaRepository = citaRepository;
         this.clienteRepository = clienteRepository;
         this.mascotaRepository = mascotaRepository;
@@ -43,6 +50,7 @@ public class CitaController {
     @GetMapping("/crear")
     public String crear(Model model) {
         model.addAttribute("cita", new Cita());
+        model.addAttribute("sedes", sedeRepository.findAll());
         model.addAttribute("servicios", TipoServicio.values());
         model.addAttribute("especies", Especie.values());
         return "citas/crear";
@@ -56,12 +64,14 @@ public class CitaController {
             Model model,
             RedirectAttributes redirectAttributes) {
         if (!result.hasErrors()
-                && citaRepository.existsByFechaHoraAndEstadoNot(cita.getFechaHora(), EstadoCita.CANCELADA)) {
-            result.rejectValue("fechaHora", "ocupado", "Este horario ya está ocupado");
+                && citaRepository.existsByFechaHoraAndSedeAndEstadoNot(
+                        cita.getFechaHora(), cita.getSede(), EstadoCita.CANCELADA)) {
+            result.rejectValue("fechaHora", "ocupado", "Este horario ya está ocupado en la sede seleccionada");
         }
         if (result.hasErrors()) {
             model.addAttribute("validacionRealizada", true);
             model.addAttribute("mensajeError", "No se pudo guardar la cita. Revisa los campos marcados.");
+            model.addAttribute("sedes", sedeRepository.findAll());
             model.addAttribute("servicios", TipoServicio.values());
             model.addAttribute("especies", Especie.values());
             return "citas/crear";

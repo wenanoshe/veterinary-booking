@@ -6,6 +6,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.deltavet.repository.SedeRepository;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import org.junit.jupiter.api.Test;
@@ -19,6 +20,13 @@ import org.springframework.test.web.servlet.MockMvc;
 class DeltaApplicationTests {
     @Autowired
     private MockMvc mockMvc;
+
+    @Autowired
+    private SedeRepository sedeRepository;
+
+    private String sedeId() {
+        return sedeRepository.findAll().get(0).getId().toString();
+    }
 
     @Test
     void contextLoads() {}
@@ -47,6 +55,7 @@ class DeltaApplicationTests {
                         .param("mascota.raza", "Mestiza")
                         .param("mascota.especie", "PERRO")
                         .param("mascota.fechaNacimiento", "2020-01-15")
+                        .param("sede", sedeId())
                         .param("servicio", "CONSULTA_GENERAL")
                         .param("fechaHora", fechaHora))
                 .andExpect(status().is3xxRedirection())
@@ -63,6 +72,7 @@ class DeltaApplicationTests {
                         .param("mascota.raza", "")
                         .param("mascota.especie", "")
                         .param("mascota.fechaNacimiento", "")
+                        .param("sede", "")
                         .param("servicio", "")
                         .param("fechaHora", ""))
                 .andExpect(status().isOk())
@@ -89,6 +99,7 @@ class DeltaApplicationTests {
                         .param("mascota.raza", "Mestiza")
                         .param("mascota.especie", "PERRO")
                         .param("mascota.fechaNacimiento", "2020-01-15")
+                        .param("sede", sedeId())
                         .param("servicio", "CONSULTA_GENERAL")
                         .param("fechaHora", fechaHora))
                 .andExpect(status().isOk())
