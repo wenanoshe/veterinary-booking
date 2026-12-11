@@ -34,6 +34,11 @@ public class Cita {
     private Mascota mascota = new Mascota();
 
     @NotNull
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "sede_id", nullable = false)
+    private Sede sede;
+
+    @NotNull
     @Enumerated(EnumType.STRING)
     private TipoServicio servicio;
 
@@ -73,6 +78,14 @@ public class Cita {
         this.mascota = mascota;
     }
 
+    public Sede getSede() {
+        return sede;
+    }
+
+    public void setSede(Sede sede) {
+        this.sede = sede;
+    }
+
     public TipoServicio getServicio() {
         return servicio;
     }
@@ -83,5 +96,9 @@ public class Cita {
 
     public EstadoCita getEstado() {
         return estado;
+    }
+
+    public void setEstado(EstadoCita estado) {
+        this.estado = estado;
     }
 }

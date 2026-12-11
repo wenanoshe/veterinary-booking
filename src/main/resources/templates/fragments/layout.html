@@ -28,7 +28,7 @@
             <li th:if="${userRole == ''}"><a th:href="@{/registro}">Registro</a></li>
             <li th:if="${userRole != ''}">
                 <form th:action="@{/logout}" method="post">
-                    <button type="submit">Cerrar sesión</button>
+                    <button type="submit" class="btn-logout">Cerrar sesión</button>
                 </form>
             </li>
         </ul>

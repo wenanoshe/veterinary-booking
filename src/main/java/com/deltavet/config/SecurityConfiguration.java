@@ -21,12 +21,14 @@ public class SecurityConfiguration {
                 .permitAll()
                 .requestMatchers("/h2-console/**")
                 .permitAll()
-                .requestMatchers("/citas/")
+                .requestMatchers("/citas/","/citas/lista")
                 .hasAuthority(UserRole.RECEPCIONISTA.authority())
-                .requestMatchers("/citas/crear", "/citas")
+                .requestMatchers("/citas/crear","/citas")
                 .hasAnyAuthority(UserRole.CLIENTE.authority(), UserRole.RECEPCIONISTA.authority())
                 .requestMatchers("/citas/mis-citas")
                 .hasAuthority(UserRole.CLIENTE.authority())
+                .requestMatchers("/citas/*/reprogramar", "/citas/*/cancelar")
+                .hasAuthority(UserRole.RECEPCIONISTA.authority())
                 .anyRequest()
                 .denyAll());
         http.formLogin(form -> form.loginPage("/acceso")
@@ -52,7 +54,7 @@ public class SecurityConfiguration {
             boolean receptionist = authentication.getAuthorities().stream()
                     .anyMatch(authority -> UserRole.RECEPCIONISTA.authority().equals(authority.getAuthority()));
             if (receptionist) {
-                response.sendRedirect("/citas/crear");
+                response.sendRedirect("/citas/lista");
             } else {
                 response.sendRedirect("/citas/mis-citas");
             }

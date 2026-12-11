@@ -12,20 +12,25 @@ import com.deltavet.model.UserRole;
 import com.deltavet.repository.CitaRepository;
 import com.deltavet.repository.ClienteRepository;
 import com.deltavet.repository.MascotaRepository;
+import com.deltavet.repository.SedeRepository;
 import com.deltavet.repository.UserAccountRepository;
 import com.deltavet.service.RegistrationService;
 import jakarta.validation.Valid;
+
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
+import java.util.List;
 import java.util.Objects;
+
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Controller;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.ModelAttribute;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 @Controller
@@ -35,21 +40,63 @@ public class CitaController {
     private final ClienteRepository clienteRepository;
     private final MascotaRepository mascotaRepository;
     private final UserAccountRepository userAccountRepository;
+    private final SedeRepository sedeRepository;
 
     public CitaController(
             CitaRepository citaRepository,
             ClienteRepository clienteRepository,
             MascotaRepository mascotaRepository,
-            UserAccountRepository userAccountRepository) {
+            UserAccountRepository userAccountRepository,
+            SedeRepository sedeRepository) {
+        this.sedeRepository = sedeRepository;
         this.citaRepository = citaRepository;
         this.clienteRepository = clienteRepository;
         this.mascotaRepository = mascotaRepository;
         this.userAccountRepository = userAccountRepository;
     }
 
-    @GetMapping("/")
-    public String listar(Model model) {
-        model.addAttribute("citas", citaRepository.findAll());
+    @GetMapping("/lista")
+    public String agenda(
+            @RequestParam(name = "dni", required = false) String dni,
+            @RequestParam(name = "q", required = false) String consulta,
+            @RequestParam(name = "fecha", required = false)
+            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fecha,
+            Model model) {
+
+        boolean tieneDni = dni != null && !dni.isBlank();
+        boolean tieneFecha = fecha != null;
+        boolean tieneTexto = consulta != null && !consulta.isBlank();
+
+        List<Cita> citas;
+        if (tieneDni) {
+            citas = citaRepository.buscarPorDni(dni.trim());
+            if (tieneFecha) {
+                citas = citas.stream()
+                        .filter(c -> c.getFechaHora() != null && c.getFechaHora().toLocalDate().equals(fecha))
+                        .toList();
+            }
+            if (tieneTexto) {
+                String term = consulta.trim().toLowerCase();
+                citas = citas.stream()
+                        .filter(c -> (c.getCliente() != null && c.getCliente().getNombre() != null
+                                && c.getCliente().getNombre().toLowerCase().contains(term))
+                                || (c.getMascota() != null && c.getMascota().getNombre() != null
+                                && c.getMascota().getNombre().toLowerCase().contains(term)))
+                        .toList();
+            }
+        } else if (tieneFecha) {
+            citas = citaRepository.buscarPorRangoFecha(
+                    fecha.atStartOfDay(), fecha.atTime(LocalTime.MAX));
+        } else if (tieneTexto) {
+            citas = citaRepository.buscarPorTermino(consulta.trim());
+        } else {
+            citas = citaRepository.findAllConDetalleOrderByFechaHoraAsc();
+        }
+
+        model.addAttribute("citas", citas);
+        model.addAttribute("dni", dni);
+        model.addAttribute("q", consulta);
+        model.addAttribute("fecha", fecha);
         return "citas/lista";
     }
 
@@ -57,6 +104,47 @@ public class CitaController {
     public String crear(@ModelAttribute("cita") CitaForm form, @AuthenticationPrincipal UserDetails user, Model model) {
         prepareForm(form, user, model);
         return "citas/crear";
+    }
+    @PostMapping("/{id}/reprogramar")
+    public String reprogramar(
+            @PathVariable("id") Long id,
+            @RequestParam("nuevaFechaHora")
+            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime nuevaFechaHora,
+            RedirectAttributes redirectAttributes) {
+
+        Cita cita = citaRepository.findById(id).orElse(null);
+        if (cita == null) {
+            redirectAttributes.addFlashAttribute("mensajeError", "No se encontró la cita.");
+            return "redirect:/citas/lista";
+        }
+
+        if (nuevaFechaHora == null) {
+            redirectAttributes.addFlashAttribute("mensajeError", "Debes indicar una fecha y hora válida.");
+            return "redirect:/citas/lista";
+        }
+
+        cita.setFechaHora(nuevaFechaHora);
+        cita.setEstado(EstadoCita.PENDIENTE);
+        citaRepository.save(cita);
+        redirectAttributes.addFlashAttribute("mensajeExito", "Cita reprogramada correctamente.");
+        return "redirect:/citas/lista";
+    }
+
+    @PostMapping("/{id}/cancelar")
+    public String cancelar(
+            @PathVariable("id") Long id,
+            RedirectAttributes redirectAttributes) {
+
+        Cita cita = citaRepository.findById(id).orElse(null);
+        if (cita == null) {
+            redirectAttributes.addFlashAttribute("mensajeError", "No se encontró la cita.");
+            return "redirect:/citas/lista";
+        }
+
+        cita.setEstado(EstadoCita.CANCELADA);
+        citaRepository.save(cita);
+        redirectAttributes.addFlashAttribute("mensajeExito", "Cita cancelada correctamente.");
+        return "redirect:/citas/lista";
     }
 
     @PostMapping
@@ -75,8 +163,10 @@ public class CitaController {
 
         Mascota pet = resolvePet(form, client, result);
         if (!result.hasErrors()
-                && citaRepository.existsByFechaHoraAndEstadoNot(form.getAppointmentDateTime(), EstadoCita.CANCELADA)) {
-            result.rejectValue("appointmentDateTime", "ocupado", "Este horario ya está ocupado.");
+                && citaRepository.existsByFechaHoraAndSedeAndEstadoNot(
+                form.getAppointmentDateTime(), form.getSede(), EstadoCita.CANCELADA)) {
+            result.rejectValue(
+                    "appointmentDateTime", "ocupado", "Este horario ya está ocupado en la sede seleccionada.");
         }
         if (result.hasErrors()) {
             model.addAttribute("validacionRealizada", true);
@@ -100,8 +190,10 @@ public class CitaController {
         Cita appointment = new Cita();
         appointment.setCliente(client);
         appointment.setMascota(pet);
+        appointment.setSede(form.getSede());
         appointment.setServicio(form.getService());
         appointment.setFechaHora(form.getAppointmentDateTime());
+        appointment.setEstado(EstadoCita.PENDIENTE);
         citaRepository.save(appointment);
 
         redirectAttributes.addFlashAttribute("mensajeExito", "La cita se agendó correctamente.");
@@ -130,8 +222,8 @@ public class CitaController {
         if (form.getCustomerDni() != null
                 && !form.getCustomerDni().isBlank()
                 && clienteRepository
-                        .findByDniIgnoreCase(RegistrationService.normalizeUsername(form.getCustomerDni()))
-                        .isPresent()) {
+                .findByDniIgnoreCase(RegistrationService.normalizeUsername(form.getCustomerDni()))
+                .isPresent()) {
             result.rejectValue(
                     "customerDni", "duplicado", "Ese DNI ya está registrado; selecciona el cliente existente.");
         }
@@ -176,6 +268,7 @@ public class CitaController {
     private void prepareForm(CitaForm form, UserDetails user, Model model) {
         boolean receptionist = isReceptionist(user);
         model.addAttribute("esRecepcionista", receptionist);
+        model.addAttribute("sedes", sedeRepository.findAll());
         model.addAttribute("servicios", TipoServicio.values());
         model.addAttribute("especies", Especie.values());
         if (receptionist) {
@@ -207,3 +300,4 @@ public class CitaController {
         }
     }
 }
+

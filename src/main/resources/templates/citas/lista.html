@@ -1,11 +1,90 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org"
-      th:replace="~{fragments/layout :: layout('Agendar cita', ~{::.page})}">
+      th:replace="~{fragments/layout :: layout('Citas programadas', ~{::.page})}">
 <body>
-    <div class="page">
-        <section class="container">
-            <h1>Directorio de citas</h1>
+<div class="page">
+    <section class="container">
+        <h1>Citas programadas</h1>
 
-        </section>
-    </div>
+        <p class="form-message form-message-success" role="status"
+           th:if="${mensajeExito}" th:text="${mensajeExito}"></p>
+        <p class="form-message form-message-error" role="alert"
+           th:if="${mensajeError}" th:text="${mensajeError}"></p>
+
+        <p><a role="button" th:href="@{/citas/crear}">Agendar cita</a></p>
+
+        <!-- Buscador por DNI (y fecha) -->
+        <form th:action="@{/citas/lista}" method="get" style="margin-bottom: 1.5rem;">
+            <div class="grid">
+                <label>
+                    Buscar por DNI
+                    <input type="search" name="dni" th:value="${dni}" placeholder="Ej. 1029384756">
+                </label>
+                <label>
+                    Fecha
+                    <input type="date" name="fecha" th:value="${fecha}">
+                </label>
+            </div>
+            <div style="display: flex; gap: 0.5rem;">
+                <button type="submit">Buscar</button>
+                <a role="button" class="secondary outline" th:href="@{/citas/lista}">Limpiar</a>
+            </div>
+        </form>
+
+        <p th:if="${#lists.isEmpty(citas)}">No hay citas registradas con ese criterio.</p>
+
+        <figure th:unless="${#lists.isEmpty(citas)}">
+            <table>
+                <thead>
+                <tr>
+                    <th>Fecha y hora</th>
+                    <th>Cliente</th>
+                    <th>DNI</th>
+                    <th>Mascota</th>
+                    <th>Sede</th>
+                    <th>Servicio</th>
+                    <th>Estado</th>
+                    <th>Acciones</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="cita : ${citas}">
+                    <td th:text="${cita.fechaHora != null ? #temporals.format(cita.fechaHora, 'dd/MM/yyyy HH:mm') : ''}"></td>
+                    <td th:text="${cita.cliente != null ? cita.cliente.nombre : ''}"></td>
+                    <td th:text="${cita.cliente != null ? cita.cliente.dni : ''}"></td>
+                    <td th:text="${cita.mascota != null ? (cita.mascota.nombre + ' - ' + cita.mascota.raza) : ''}"></td>
+                    <td th:text="${cita.sede != null ? cita.sede.nombre : ''}"></td>
+                    <td th:text="${cita.servicio != null ? cita.servicio.etiqueta : ''}"></td>
+                    <td th:text="${cita.estado != null ? cita.estado.etiqueta : ''}"></td>
+                    <td>
+                        <div th:if="${cita.estado == null or cita.estado.name() != 'CANCELADA'}">
+                            <form th:action="@{/citas/{id}/reprogramar(id=${cita.id})}" method="post"
+                                  style="display: flex; gap: 0.4rem; align-items: center; margin-bottom: 0.4rem;">
+                                <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
+                                <input type="datetime-local" name="nuevaFechaHora" required
+                                       th:value="${cita.fechaHora != null ? #temporals.format(cita.fechaHora, 'yyyy-MM-dd''T''HH:mm') : ''}">
+                                <button type="submit" class="outline" style="padding: 0.3rem 0.6rem; margin: 0;">
+                                    Reprogramar
+                                </button>
+                            </form>
+
+                            <form th:action="@{/citas/{id}/cancelar(id=${cita.id})}" method="post" style="margin: 0;">
+                                <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
+                                <button type="submit" class="secondary" style="padding: 0.3rem 0.6rem; margin: 0;"
+                                        onclick="return confirm('¿Seguro que deseas cancelar esta cita?');">
+                                    Cancelar
+                                </button>
+                            </form>
+                        </div>
+                        <small th:if="${cita.estado != null and cita.estado.name() == 'CANCELADA'}">
+                            Cancelada
+                        </small>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </figure>
+    </section>
+</div>
 </body>
+</html>

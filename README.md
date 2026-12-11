@@ -70,8 +70,10 @@ pierden al detenerla.
 - `Cliente` tiene nombre, DNI y teléfono.
 - `Mascota` tiene nombre, raza, especie y fecha de nacimiento, y pertenece a
   un cliente.
-- `Cita` relaciona un cliente y una mascota, y almacena tipo de servicio,
-  fecha y hora y estado.
+- `Sede` tiene nombre y dirección. Al arrancar se cargan dos sedes de ejemplo
+  (Medellín y Bogotá, con direcciones ficticias).
+- `Cita` relaciona un cliente, una mascota y una sede, y almacena tipo de
+  servicio, fecha y hora y estado.
 - Recepción puede seleccionar un cliente nuevo o existente y una mascota
   nueva o existente. Los clientes autenticados solo pueden agendar para su
   propia cuenta y sus mascotas.
@@ -81,6 +83,8 @@ pierden al detenerla.
 - Los campos obligatorios se validan en servidor. Los errores aparecen debajo
   del campo correspondiente, en español, y el formulario expone su estado con
   `aria-invalid`.
+- Elegir una sede es obligatorio. No se permite agendar dos citas activas a la
+  misma hora en la misma sede.
 - No se permite agendar dos citas activas a la misma hora.
 
 ## Pruebas y calidad
@@ -104,8 +108,9 @@ y `config/spotbugs/exclude.xml`. No hay workflow de CI configurado actualmente.
 ```text
 src/main/java/com/deltavet/
   DeltaApplication.java
+  config/                     Seguridad y carga de las sedes de ejemplo
   controller/                 Controladores MVC de inicio y citas
-  model/                      Cliente, Mascota, Cita, cuenta y roles
+  model/                      Cliente, Mascota, Sede, Cita, cuenta y roles
   repository/                 Repositorios Spring Data JPA
   service/                    Registro, autenticación y cuenta inicial
 src/main/resources/
@@ -115,6 +120,7 @@ src/main/resources/
   templates/                  Vistas Thymeleaf
 src/test/java/com/deltavet/
   DeltaApplicationTests.java  Pruebas de contexto y flujo web
+  SedeTests.java              Pruebas de selección de sede
 ```
 
 ## Tecnologías

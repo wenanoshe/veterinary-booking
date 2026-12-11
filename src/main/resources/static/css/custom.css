@@ -1,7 +1,7 @@
 :root {
     --blanco: #fff;
     --azul-oscuro: #003054;   /* barra superior */
-    --azul-marca: #005a94;    /* tarjeta urgencias, títulos */
+    --azul-marca: #003054;    /* tarjeta urgencias, títulos */
     --pico-primary: var(--azul-marca);
     --pico-primary-background: var(--azul-marca);
     --pico-primary-hover: #0a6fb0;
@@ -34,11 +34,7 @@ h1, h2, h3 {
 .site-header .nav-cta:hover {
     background: var(--azul-marca);
     border-color: var(--azul-marca);
-    color: var(--blanco);
-}
-.site-header .nav-cta:hover {
-    background: #0a6fb0;
-    border-color: #0a6fb0;
+    /*color: var(--blanco);*/
 }
 .brand-logo {
     display: block;
@@ -90,4 +86,15 @@ h1, h2, h3 {
 .field-error {
     display: block;
     color: #b42318;
+}
+.site-header btn-logout,
+
+.btn-logout {
+    padding: 0.45rem 0.9rem;
+    font-size: 0.9rem;
+    line-height: 1.2;
+    margin: 0;
+    width: auto;
+    background: var(--azul-marca);
+    border-color: var(--azul-marca);
 }
