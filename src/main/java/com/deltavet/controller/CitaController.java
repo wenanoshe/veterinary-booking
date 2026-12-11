@@ -12,6 +12,7 @@ import com.deltavet.model.UserRole;
 import com.deltavet.repository.CitaRepository;
 import com.deltavet.repository.ClienteRepository;
 import com.deltavet.repository.MascotaRepository;
+import com.deltavet.repository.SedeRepository;
 import com.deltavet.repository.UserAccountRepository;
 import com.deltavet.service.RegistrationService;
 import jakarta.validation.Valid;
@@ -35,12 +36,15 @@ public class CitaController {
     private final ClienteRepository clienteRepository;
     private final MascotaRepository mascotaRepository;
     private final UserAccountRepository userAccountRepository;
+    private final SedeRepository sedeRepository;
 
     public CitaController(
             CitaRepository citaRepository,
             ClienteRepository clienteRepository,
             MascotaRepository mascotaRepository,
-            UserAccountRepository userAccountRepository) {
+            UserAccountRepository userAccountRepository,
+            SedeRepository sedeRepository) {
+        this.sedeRepository = sedeRepository;
         this.citaRepository = citaRepository;
         this.clienteRepository = clienteRepository;
         this.mascotaRepository = mascotaRepository;
@@ -75,8 +79,10 @@ public class CitaController {
 
         Mascota pet = resolvePet(form, client, result);
         if (!result.hasErrors()
-                && citaRepository.existsByFechaHoraAndEstadoNot(form.getAppointmentDateTime(), EstadoCita.CANCELADA)) {
-            result.rejectValue("appointmentDateTime", "ocupado", "Este horario ya está ocupado.");
+                && citaRepository.existsByFechaHoraAndSedeAndEstadoNot(
+                        form.getAppointmentDateTime(), form.getSede(), EstadoCita.CANCELADA)) {
+            result.rejectValue(
+                    "appointmentDateTime", "ocupado", "Este horario ya está ocupado en la sede seleccionada.");
         }
         if (result.hasErrors()) {
             model.addAttribute("validacionRealizada", true);
@@ -100,6 +106,7 @@ public class CitaController {
         Cita appointment = new Cita();
         appointment.setCliente(client);
         appointment.setMascota(pet);
+        appointment.setSede(form.getSede());
         appointment.setServicio(form.getService());
         appointment.setFechaHora(form.getAppointmentDateTime());
         citaRepository.save(appointment);
@@ -176,6 +183,7 @@ public class CitaController {
     private void prepareForm(CitaForm form, UserDetails user, Model model) {
         boolean receptionist = isReceptionist(user);
         model.addAttribute("esRecepcionista", receptionist);
+        model.addAttribute("sedes", sedeRepository.findAll());
         model.addAttribute("servicios", TipoServicio.values());
         model.addAttribute("especies", Especie.values());
         if (receptionist) {

@@ -97,6 +97,15 @@
 
             <fieldset>
                 <legend>Datos de la cita</legend>
+                <label for="sede">Sede</label>
+                <select th:field="*{sede}" id="sede"
+                        th:attr="aria-invalid=${validacionRealizada != null ? #fields.hasErrors('sede') : null}">
+                    <option value="">Selecciona una sede</option>
+                    <option th:each="opcion : ${sedes}" th:value="${opcion.id}"
+                            th:text="${opcion.nombre}"></option>
+                </select>
+                <small class="field-error" th:errors="*{sede}"></small>
+
                 <label for="service">Servicio</label>
                 <select th:field="*{service}" id="service"
                         th:attr="aria-invalid=${validacionRealizada != null ? #fields.hasErrors('service') : null}">

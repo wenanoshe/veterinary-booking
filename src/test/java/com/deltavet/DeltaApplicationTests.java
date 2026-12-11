@@ -15,6 +15,7 @@ import com.deltavet.model.Mascota;
 import com.deltavet.repository.CitaRepository;
 import com.deltavet.repository.ClienteRepository;
 import com.deltavet.repository.MascotaRepository;
+import com.deltavet.repository.SedeRepository;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
@@ -42,6 +43,13 @@ class DeltaApplicationTests {
 
     @Autowired
     private CitaRepository citaRepository;
+
+    @Autowired
+    private SedeRepository sedeRepository;
+
+    private String sedeId() {
+        return sedeRepository.findAll().get(0).getId().toString();
+    }
 
     @Test
     void contextLoads() {}
@@ -79,6 +87,7 @@ class DeltaApplicationTests {
                         .param("petBreed", "Mestiza")
                         .param("species", "PERRO")
                         .param("birthDate", "2020-01-15")
+                        .param("sede", sedeId())
                         .param("service", "CONSULTA_GENERAL")
                         .param("appointmentDateTime", futureAppointment()))
                 .andExpect(status().is3xxRedirection())
@@ -87,6 +96,8 @@ class DeltaApplicationTests {
         mockMvc.perform(get("/citas/mis-citas").session(session))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("Luna")))
+                .andExpect(content()
+                        .string(containsString(sedeRepository.findAll().get(0).getNombre())))
                 .andExpect(content().string(not(containsString("Directorio de citas"))));
         mockMvc.perform(get("/citas/").session(session)).andExpect(status().isForbidden());
     }
@@ -108,6 +119,7 @@ class DeltaApplicationTests {
                         .param("customerId", client.getId().toString())
                         .param("petMode", "existing")
                         .param("petId", pet.getId().toString())
+                        .param("sede", sedeId())
                         .param("service", "CONSULTA_GENERAL")
                         .param("appointmentDateTime", futureAppointment()))
                 .andExpect(status().is3xxRedirection())
@@ -131,6 +143,7 @@ class DeltaApplicationTests {
                         .with(csrf())
                         .param("petMode", "existing")
                         .param("petId", otherPet.getId().toString())
+                        .param("sede", sedeId())
                         .param("service", "CONSULTA_GENERAL")
                         .param("appointmentDateTime", futureAppointment()))
                 .andExpect(status().isOk())
@@ -154,6 +167,7 @@ class DeltaApplicationTests {
                         .param("petBreed", "Criolla")
                         .param("species", "GATO")
                         .param("birthDate", "2021-03-10")
+                        .param("sede", sedeId())
                         .param("service", "CONSULTA_GENERAL")
                         .param("appointmentDateTime", futureAppointment()))
                 .andExpect(status().is3xxRedirection());
@@ -197,6 +211,7 @@ class DeltaApplicationTests {
                                 .param("petBreed", "Mestiza")
                                 .param("species", "PERRO")
                                 .param("birthDate", "2020-01-15")
+                                .param("sede", sedeId())
                                 .param("service", "CONSULTA_GENERAL")
                                 .param(
                                         "appointmentDateTime",

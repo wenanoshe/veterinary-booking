@@ -1,6 +1,7 @@
 package com.deltavet.form;
 
 import com.deltavet.model.Especie;
+import com.deltavet.model.Sede;
 import com.deltavet.model.TipoServicio;
 import jakarta.validation.constraints.Future;
 import jakarta.validation.constraints.NotNull;
@@ -22,6 +23,9 @@ public class CitaForm {
 
     @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
     private LocalDate birthDate;
+
+    @NotNull
+    private Sede sede;
 
     @NotNull
     private TipoServicio service;
@@ -117,6 +121,14 @@ public class CitaForm {
 
     public void setBirthDate(LocalDate birthDate) {
         this.birthDate = birthDate;
+    }
+
+    public Sede getSede() {
+        return sede;
+    }
+
+    public void setSede(Sede sede) {
+        this.sede = sede;
     }
 
     public TipoServicio getService() {
