@@ -91,3 +91,15 @@ h1, h2, h3 {
     display: block;
     color: #b42318;
 }
+
+.site-header .user-menu { margin: 0; }
+.site-header details.dropdown.user-menu > summary:not([role]) {
+    background-color: transparent;
+    border-color: rgba(255, 255, 255, .5);
+    color: var(--blanco);
+}
+.site-header .user-menu form,
+.site-header .user-menu button {
+    width: 100%;
+    margin: 0;
+}
