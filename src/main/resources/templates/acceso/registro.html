@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout('Registro de clientes', ~{::.page})}">
+<body>
+<div class="page">
+    <section class="container">
+        <h1>Registro de clientes</h1>
+        <p>Si ya eres cliente de la clínica, usa los mismos datos que proporcionaste en recepción.</p>
+        <form th:action="@{/registro}" th:object="${registro}" method="post">
+            <label for="nombre">Nombre</label>
+            <input th:field="*{name}" id="nombre" autocomplete="name"
+                   th:attr="aria-invalid=${validacionRealizada != null ? #fields.hasErrors('name') : null}">
+            <small class="field-error" th:errors="*{name}"></small>
+
+            <label for="dni">DNI (será tu usuario)</label>
+            <input th:field="*{nationalId}" id="dni" autocomplete="username"
+                   th:attr="aria-invalid=${validacionRealizada != null ? #fields.hasErrors('nationalId') : null}">
+            <small class="field-error" th:errors="*{nationalId}"></small>
+
+            <label for="telefono">Teléfono</label>
+            <input th:field="*{phoneNumber}" id="telefono" type="tel" autocomplete="tel"
+                   th:attr="aria-invalid=${validacionRealizada != null ? #fields.hasErrors('phoneNumber') : null}">
+            <small class="field-error" th:errors="*{phoneNumber}"></small>
+
+            <label for="contrasena">Contraseña (mínimo 8 caracteres)</label>
+            <input th:field="*{password}" id="contrasena" type="password" autocomplete="new-password"
+                   th:attr="aria-invalid=${validacionRealizada != null ? #fields.hasErrors('password') : null}">
+            <small class="field-error" th:errors="*{password}"></small>
+
+            <label for="confirmarContrasena">Confirmar contraseña</label>
+            <input th:field="*{passwordConfirmation}" id="confirmarContrasena" type="password"
+                   autocomplete="new-password"
+                   th:attr="aria-invalid=${validacionRealizada != null ? #fields.hasErrors('passwordConfirmation') : null}">
+            <small class="field-error" th:errors="*{passwordConfirmation}"></small>
+
+            <button type="submit">Crear cuenta</button>
+        </form>
+    </section>
+</div>
+</body>
+</html>

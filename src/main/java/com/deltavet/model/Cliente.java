@@ -1,5 +1,6 @@
 package com.deltavet.model;
 
+import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
@@ -26,6 +27,7 @@ public class Cliente {
     private String nombre;
 
     @NotBlank
+    @Column(unique = true)
     private String dni;
 
     @NotEmpty

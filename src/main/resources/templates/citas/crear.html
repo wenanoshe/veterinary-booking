@@ -9,52 +9,88 @@
            th:if="${mensajeExito}" th:text="${mensajeExito}"></p>
 
         <form th:action="@{/citas}" th:object="${cita}" method="post">
-            <fieldset>
+            <fieldset th:if="${esRecepcionista}">
                 <legend>Datos del cliente</legend>
-                <label for="clienteNombre">Nombre</label>
-                <input th:field="*{cliente.nombre}" id="clienteNombre" type="text"
-                       th:attr="aria-invalid=${validacionRealizada != null ? #fields.hasErrors('cliente.nombre') : null}">
-                <small class="field-error" th:errors="*{cliente.nombre}"></small>
+                <label><input type="radio" th:field="*{customerMode}" value="new"
+                              th:attr="aria-invalid=${validacionRealizada != null ? #fields.hasErrors('customerMode') : null}"> Cliente nuevo</label>
+                <label><input type="radio" th:field="*{customerMode}" value="existing"> Cliente existente</label>
+                <small class="field-error" th:errors="*{customerMode}"></small>
 
-                <label for="clienteDni">DNI</label>
-                <input th:field="*{cliente.dni}" id="clienteDni" type="text"
-                       th:attr="aria-invalid=${validacionRealizada != null ? #fields.hasErrors('cliente.dni') : null}">
-                <small class="field-error" th:errors="*{cliente.dni}"></small>
+                <div id="newCustomerFields">
+                    <label for="customerName">Nombre</label>
+                    <input th:field="*{customerName}" id="customerName" autocomplete="name"
+                           th:attr="aria-invalid=${validacionRealizada != null ? #fields.hasErrors('customerName') : null}">
+                    <small class="field-error" th:errors="*{customerName}"></small>
 
-                <label for="clienteTelefono">Teléfono</label>
-                <input th:field="*{cliente.telefono}" id="clienteTelefono" type="tel"
-                       th:attr="aria-invalid=${validacionRealizada != null ? #fields.hasErrors('cliente.telefono') : null}">
-                <small class="field-error" th:errors="*{cliente.telefono}"></small>
+                    <label for="customerDni">DNI</label>
+                    <input th:field="*{customerDni}" id="customerDni"
+                           th:attr="aria-invalid=${validacionRealizada != null ? #fields.hasErrors('customerDni') : null}">
+                    <small class="field-error" th:errors="*{customerDni}"></small>
+
+                    <label for="customerTelephone">Teléfono</label>
+                    <input th:field="*{customerTelephone}" id="customerTelephone" type="tel"
+                           th:attr="aria-invalid=${validacionRealizada != null ? #fields.hasErrors('customerTelephone') : null}">
+                    <small class="field-error" th:errors="*{customerTelephone}"></small>
+                </div>
+                <div id="existingCustomerFields">
+                    <label for="customerId">Cliente</label>
+                    <select th:field="*{customerId}" id="customerId"
+                            th:attr="aria-invalid=${validacionRealizada != null ? #fields.hasErrors('customerId') : null}">
+                        <option value="">Selecciona un cliente</option>
+                        <option th:each="cliente : ${clientes}" th:value="${cliente.id}"
+                                th:text="${cliente.nombre + ' (' + cliente.dni + ')'}"></option>
+                    </select>
+                    <small class="field-error" th:errors="*{customerId}"></small>
+                </div>
             </fieldset>
+            <p th:unless="${esRecepcionista}">Agendando para tu cuenta de cliente.</p>
 
             <hr>
 
             <fieldset>
                 <legend>Datos de la mascota</legend>
-                <label for="mascotaNombre">Nombre</label>
-                <input th:field="*{mascota.nombre}" id="mascotaNombre" type="text"
-                       th:attr="aria-invalid=${validacionRealizada != null ? #fields.hasErrors('mascota.nombre') : null}">
-                <small class="field-error" th:errors="*{mascota.nombre}"></small>
+                <label><input type="radio" th:field="*{petMode}" value="new"
+                              th:attr="aria-invalid=${validacionRealizada != null ? #fields.hasErrors('petMode') : null}"> Mascota nueva</label>
+                <label><input type="radio" th:field="*{petMode}" value="existing"> Mascota existente</label>
+                <small class="field-error" th:errors="*{petMode}"></small>
 
-                <label for="mascotaRaza">Raza</label>
-                <input th:field="*{mascota.raza}" id="mascotaRaza" type="text"
-                       th:attr="aria-invalid=${validacionRealizada != null ? #fields.hasErrors('mascota.raza') : null}">
-                <small class="field-error" th:errors="*{mascota.raza}"></small>
+                <div id="existingPetFields">
+                    <label for="petId">Mascota</label>
+                    <select th:field="*{petId}" id="petId"
+                            th:attr="aria-invalid=${validacionRealizada != null ? #fields.hasErrors('petId') : null}">
+                        <option value="">Selecciona una mascota</option>
+                        <option th:each="mascota : ${mascotas}" th:value="${mascota.id}"
+                                th:attr="data-cliente-id=${mascota.cliente.id}"
+                                th:text="${mascota.nombre + ' (' + mascota.raza + ')'}"></option>
+                    </select>
+                    <small class="field-error" th:errors="*{petId}"></small>
+                </div>
 
-                <label for="mascotaEspecie">Especie</label>
-                <select th:field="*{mascota.especie}" id="mascotaEspecie"
-                        th:attr="aria-invalid=${validacionRealizada != null ? #fields.hasErrors('mascota.especie') : null}">
-                    <option value="">Selecciona una especie</option>
-                    <option th:each="especie : ${especies}"
-                            th:value="${especie}"
-                            th:text="${especie.etiqueta}"></option>
-                </select>
-                <small class="field-error" th:errors="*{mascota.especie}"></small>
+                <div id="newPetFields">
+                    <label for="petName">Nombre</label>
+                    <input th:field="*{petName}" id="petName"
+                           th:attr="aria-invalid=${validacionRealizada != null ? #fields.hasErrors('petName') : null}">
+                    <small class="field-error" th:errors="*{petName}"></small>
 
-                <label for="fechaNacimiento">Fecha de nacimiento</label>
-                <input th:field="*{mascota.fechaNacimiento}" id="fechaNacimiento" type="date"
-                       th:attr="aria-invalid=${validacionRealizada != null ? #fields.hasErrors('mascota.fechaNacimiento') : null}">
-                <small class="field-error" th:errors="*{mascota.fechaNacimiento}"></small>
+                    <label for="petBreed">Raza</label>
+                    <input th:field="*{petBreed}" id="petBreed"
+                           th:attr="aria-invalid=${validacionRealizada != null ? #fields.hasErrors('petBreed') : null}">
+                    <small class="field-error" th:errors="*{petBreed}"></small>
+
+                    <label for="species">Especie</label>
+                    <select th:field="*{species}" id="species"
+                            th:attr="aria-invalid=${validacionRealizada != null ? #fields.hasErrors('species') : null}">
+                        <option value="">Selecciona una especie</option>
+                        <option th:each="especie : ${especies}" th:value="${especie}"
+                                th:text="${especie.etiqueta}"></option>
+                    </select>
+                    <small class="field-error" th:errors="*{species}"></small>
+
+                    <label for="birthDate">Fecha de nacimiento</label>
+                    <input th:field="*{birthDate}" id="birthDate" type="date"
+                           th:attr="aria-invalid=${validacionRealizada != null ? #fields.hasErrors('birthDate') : null}">
+                    <small class="field-error" th:errors="*{birthDate}"></small>
+                </div>
             </fieldset>
 
             <hr>
@@ -70,18 +106,18 @@
                 </select>
                 <small class="field-error" th:errors="*{sede}"></small>
 
-                <label for="servicio">Servicio</label>
-                <select th:field="*{servicio}" id="servicio"
-                        th:attr="aria-invalid=${validacionRealizada != null ? #fields.hasErrors('servicio') : null}">
+                <label for="service">Servicio</label>
+                <select th:field="*{service}" id="service"
+                        th:attr="aria-invalid=${validacionRealizada != null ? #fields.hasErrors('service') : null}">
                     <option value="">Selecciona un servicio</option>
                     <option th:each="s : ${servicios}" th:value="${s}" th:text="${s.etiqueta}"></option>
                 </select>
-                <small class="field-error" th:errors="*{servicio}"></small>
+                <small class="field-error" th:errors="*{service}"></small>
 
-                <label for="fechaHora">Fecha y hora</label>
-                <input type="datetime-local" th:field="*{fechaHora}" id="fechaHora"
-                       th:attr="aria-invalid=${validacionRealizada != null ? #fields.hasErrors('fechaHora') : null}">
-                <small class="field-error" th:errors="*{fechaHora}"></small>
+                <label for="appointmentDateTime">Fecha y hora</label>
+                <input type="datetime-local" th:field="*{appointmentDateTime}" id="appointmentDateTime"
+                       th:attr="aria-invalid=${validacionRealizada != null ? #fields.hasErrors('appointmentDateTime') : null}">
+                <small class="field-error" th:errors="*{appointmentDateTime}"></small>
             </fieldset>
 
             <p class="form-message form-message-error" role="alert"
@@ -89,6 +125,48 @@
             <button type="submit">Agendar</button>
         </form>
     </section>
+    <script>
+        const customerModeInputs = document.querySelectorAll('input[name="customerMode"]');
+        const petModeInputs = document.querySelectorAll('input[name="petMode"]');
+        const customerId = document.getElementById('customerId');
+        const petId = document.getElementById('petId');
+
+        function updateCustomerFields() {
+            const selected = document.querySelector('input[name="customerMode"]:checked');
+            const existing = selected && selected.value === 'existing';
+            const newFields = document.getElementById('newCustomerFields');
+            const existingFields = document.getElementById('existingCustomerFields');
+            if (newFields && existingFields) {
+                newFields.hidden = existing;
+                existingFields.hidden = !existing;
+            }
+        }
+
+        function updatePetFields() {
+            const selected = document.querySelector('input[name="petMode"]:checked');
+            const existing = selected && selected.value === 'existing';
+            document.getElementById('newPetFields').hidden = existing;
+            document.getElementById('existingPetFields').hidden = !existing;
+        }
+
+        function filterPets() {
+            if (!petId) return;
+            const selectedCustomer = customerId && customerId.value;
+            for (const option of petId.options) {
+                if (!option.value) continue;
+                option.hidden = Boolean(customerId)
+                        && (!selectedCustomer || option.dataset.clienteId !== selectedCustomer);
+            }
+            if (petId.selectedOptions.length && petId.selectedOptions[0].hidden) petId.value = '';
+        }
+
+        customerModeInputs.forEach((input) => input.addEventListener('change', updateCustomerFields));
+        petModeInputs.forEach((input) => input.addEventListener('change', updatePetFields));
+        if (customerId) customerId.addEventListener('change', filterPets);
+        updateCustomerFields();
+        updatePetFields();
+        filterPets();
+    </script>
 </div>
 </body>
 </html>

@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout('Mis citas', ~{::.page})}">
+<body>
+<div class="page">
+    <section class="container">
+        <h1>Mis citas</h1>
+        <p class="form-message form-message-success" role="status"
+           th:if="${mensajeExito}" th:text="${mensajeExito}"></p>
+        <p><a role="button" th:href="@{/citas/crear}">Agendar cita</a></p>
+        <p th:if="${#lists.isEmpty(citas)}">Todavía no tienes citas.</p>
+        <table th:unless="${#lists.isEmpty(citas)}">
+            <thead>
+            <tr>
+                <th>Fecha y hora</th>
+                <th>Mascota</th>
+                <th>Sede</th>
+                <th>Servicio</th>
+                <th>Estado</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="cita : ${citas}">
+                <td th:text="${#temporals.format(cita.fechaHora, 'dd/MM/yyyy HH:mm')}"></td>
+                <td th:text="${cita.mascota.nombre + ' - ' + cita.mascota.raza}"></td>
+                <td th:text="${cita.sede.nombre}"></td>
+                <td th:text="${cita.servicio.etiqueta}"></td>
+                <td th:text="${cita.estado.etiqueta}"></td>
+            </tr>
+            </tbody>
+        </table>
+    </section>
+</div>
+</body>
+</html>

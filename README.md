@@ -1,9 +1,8 @@
 # DeltaVet
 
-Aplicación web para agendar citas veterinarias. El formulario registra los
-datos del cliente, su mascota y la cita; cada envío crea los tres registros y
-los relaciona. Incluye validación en español y una consola web para consultar
-la base de datos H2.
+Aplicación web para agendar citas veterinarias. Incluye registro e inicio de
+sesión de clientes, acceso de recepción con roles, reserva de citas y una
+consola web para consultar la base de datos H2.
 
 ## Requisitos
 
@@ -25,9 +24,25 @@ La aplicación inicia en <http://localhost:8080>.
 | Ruta | Resultado |
 | --- | --- |
 | `/` | Página de inicio |
-| `/citas/crear` | Formulario para agendar una cita |
-| `/citas/` | Directorio de citas |
+| `/registro` | Registro de clientes |
+| `/acceso` | Inicio de sesión para clientes y recepción |
+| `/citas/crear` | Formulario autenticado para agendar una cita |
+| `/citas/mis-citas` | Citas del cliente autenticado |
+| `/citas/` | Vista vacía temporal de recepción |
 | `/h2-console` | Consola web de H2 |
+
+El DNI es el usuario de acceso del cliente. El registro puede crear un cliente
+nuevo o asociar una cuenta a un cliente creado previamente por recepción si
+coinciden el DNI, nombre y teléfono.
+Después de iniciar sesión, cada cuenta se dirige automáticamente a su espacio
+según su rol. El acceso de ambos roles se realiza desde `/acceso`.
+
+La cuenta de recepción se crea automáticamente al iniciar por primera vez.
+Para desarrollo local, el usuario y contraseña predeterminados son
+`recepcionista` / `recepcionista123`. Configúralos antes del arranque mediante
+`DELTAVET_RECEPCIONISTA_USUARIO` y `DELTAVET_RECEPCIONISTA_PASSWORD`; cambia la
+contraseña predeterminada fuera del entorno local. Si la cuenta ya existe, el
+arranque no sobrescribe su contraseña.
 
 Para cambiar el puerto:
 
@@ -39,7 +54,7 @@ Para cambiar el puerto:
 
 La aplicación configura H2 en memoria con la URL `jdbc:h2:mem:veterinaria`.
 Abre <http://localhost:8080/h2-console> mientras la aplicación esté corriendo
-y conecta con:
+sin iniciar sesión. La consola está abierta para este entorno local; Conecta con:
 
 | Campo | Valor |
 | --- | --- |
@@ -59,13 +74,18 @@ pierden al detenerla.
   (Medellín y Bogotá, con direcciones ficticias).
 - `Cita` relaciona un cliente, una mascota y una sede, y almacena tipo de
   servicio, fecha y hora y estado.
-- El formulario captura los datos de las tres entidades en secciones
-  separadas. No busca clientes o mascotas existentes.
+- Recepción puede seleccionar un cliente nuevo o existente y una mascota
+  nueva o existente. Los clientes autenticados solo pueden agendar para su
+  propia cuenta y sus mascotas.
+- Los clientes solo consultan sus propias citas; la vista del directorio está
+  temporalmente vacía mientras se implementa.
+- Las contraseñas de clientes y recepción se almacenan con BCrypt.
 - Los campos obligatorios se validan en servidor. Los errores aparecen debajo
   del campo correspondiente, en español, y el formulario expone su estado con
   `aria-invalid`.
 - Elegir una sede es obligatorio. No se permite agendar dos citas activas a la
   misma hora en la misma sede.
+- No se permite agendar dos citas activas a la misma hora.
 
 ## Pruebas y calidad
 
@@ -88,10 +108,11 @@ y `config/spotbugs/exclude.xml`. No hay workflow de CI configurado actualmente.
 ```text
 src/main/java/com/deltavet/
   DeltaApplication.java
-  config/                     Carga de las sedes de ejemplo
+  config/                     Seguridad y carga de las sedes de ejemplo
   controller/                 Controladores MVC de inicio y citas
-  model/                      Cliente, Mascota, Sede, Cita y enums
+  model/                      Cliente, Mascota, Sede, Cita, cuenta y roles
   repository/                 Repositorios Spring Data JPA
+  service/                    Registro, autenticación y cuenta inicial
 src/main/resources/
   application.properties      Configuración de H2 y JPA
   ValidationMessages.properties

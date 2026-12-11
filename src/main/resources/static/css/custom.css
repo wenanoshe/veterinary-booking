@@ -16,9 +16,30 @@ h1, h2, h3 {
 }
 
 .site-header { background: var(--azul-oscuro); }
+.site-header nav ul {
+    align-items: center;
+}
+.site-header nav li {
+    display: flex;
+    align-items: center;
+}
+.site-header nav li > a,
+.site-header nav li > form {
+    margin-block: 0;
+}
 .site-header a,
 .site-header strong { color: var(--blanco); }
 .site-header a:hover { color: #4cc3ff; }
+.site-header .nav-cta,
+.site-header .nav-cta:hover {
+    background: var(--azul-marca);
+    border-color: var(--azul-marca);
+    color: var(--blanco);
+}
+.site-header .nav-cta:hover {
+    background: #0a6fb0;
+    border-color: #0a6fb0;
+}
 .brand-logo {
     display: block;
     width: auto;

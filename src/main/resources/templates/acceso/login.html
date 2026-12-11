@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout('Acceso', ~{::.page})}">
+<body>
+<div class="page">
+    <section class="container">
+        <h1>Acceso</h1>
+        <p class="form-message form-message-success" role="status" th:if="${registroExitoso}">
+            Tu cuenta está lista. Inicia sesión con tu DNI.
+        </p>
+        <p class="form-message form-message-error" role="alert" th:if="${param.error}">
+            Usuario o contraseña incorrectos.
+        </p>
+        <p class="form-message" role="status" th:if="${param.loginRequired != null}">
+            Inicia sesión para agendar y consultar tus citas.
+        </p>
+        <form th:action="@{/login}" method="post">
+            <label for="username">DNI o usuario</label>
+            <input id="username" name="username" autocomplete="username" required>
+            <label for="password">Contraseña</label>
+            <input id="password" name="password" type="password" autocomplete="current-password" required>
+            <button type="submit">Iniciar sesión</button>
+        </form>
+        <p>Clientes: usa tu DNI. Recepción: usa el usuario asignado.</p>
+        <p><a th:href="@{/registro}">Crear cuenta de cliente</a></p>
+    </section>
+</div>
+</body>
+</html>

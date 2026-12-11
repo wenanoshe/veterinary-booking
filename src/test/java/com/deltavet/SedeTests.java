@@ -3,6 +3,7 @@ package com.deltavet;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.matchesPattern;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
@@ -19,6 +20,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.transaction.annotation.Transactional;
@@ -26,9 +28,12 @@ import org.springframework.transaction.annotation.Transactional;
 @SpringBootTest
 @AutoConfigureMockMvc
 @Transactional
+@WithMockUser(username = "recepcionista", roles = "RECEPCIONISTA")
 class SedeTests {
     private static final String HORA =
             LocalDateTime.now().plusDays(30).truncatedTo(ChronoUnit.MINUTES).toString();
+
+    private int clientes;
 
     @Autowired
     private MockMvc mockMvc;
@@ -41,16 +46,18 @@ class SedeTests {
 
     private ResultActions agendar(String sede) throws Exception {
         return mockMvc.perform(post("/citas")
-                .param("cliente.nombre", "Ana Pérez")
-                .param("cliente.dni", "12345678")
-                .param("cliente.telefono", "555123456")
-                .param("mascota.nombre", "Luna")
-                .param("mascota.raza", "Mestiza")
-                .param("mascota.especie", "PERRO")
-                .param("mascota.fechaNacimiento", "2020-01-15")
+                .with(csrf())
+                .param("customerName", "Ana Pérez")
+                // Each new client needs its own DNI.
+                .param("customerDni", "dni-" + ++clientes)
+                .param("customerTelephone", "555123456")
+                .param("petName", "Luna")
+                .param("petBreed", "Mestiza")
+                .param("species", "PERRO")
+                .param("birthDate", "2020-01-15")
                 .param("sede", sede)
-                .param("servicio", "CONSULTA_GENERAL")
-                .param("fechaHora", HORA));
+                .param("service", "CONSULTA_GENERAL")
+                .param("appointmentDateTime", HORA));
     }
 
     private String id(int indice) {
