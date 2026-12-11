@@ -15,6 +15,23 @@ public class NavigationAdvice {
         this.userAccountRepository = userAccountRepository;
     }
 
+    /** Name shown in the navigation menu; the reception account has no client behind it. */
+    @ModelAttribute("userName")
+    public String userName() {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (authentication == null
+                || !authentication.isAuthenticated()
+                || "anonymousUser".equals(authentication.getName())) {
+            return "";
+        }
+        return userAccountRepository
+                .findByUsername(RegistrationService.normalizeUsername(authentication.getName()))
+                .map(account -> account.getClient() == null
+                        ? "Recepción"
+                        : account.getClient().getNombre())
+                .orElse(authentication.getName());
+    }
+
     @ModelAttribute("userRole")
     public String userRole() {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();

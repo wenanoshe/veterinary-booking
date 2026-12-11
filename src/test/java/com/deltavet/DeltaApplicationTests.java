@@ -77,7 +77,8 @@ class DeltaApplicationTests {
 
         mockMvc.perform(get("/citas/crear").session(session))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("Agendando para tu cuenta de cliente.")));
+                .andExpect(content().string(containsString("Agendando para tu cuenta de cliente.")))
+                .andExpect(content().string(containsString(">Ana Pérez</summary>")));
 
         mockMvc.perform(post("/citas")
                         .session(session)
@@ -110,7 +111,8 @@ class DeltaApplicationTests {
 
         mockMvc.perform(get("/citas/crear").session(session))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("Cliente existente")));
+                .andExpect(content().string(containsString("Cliente existente")))
+                .andExpect(content().string(containsString(">Recepción</summary>")));
 
         mockMvc.perform(post("/citas")
                         .session(session)
