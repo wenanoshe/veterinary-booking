@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout('Reportes', ~{::.page})}">
+<body>
+<div class="page">
+    <section class="container">
+        <h1>Reporte de citas</h1>
+
+        <form th:action="@{/reportes}" th:object="${filtro}" method="get">
+            <div class="grid">
+                <label>Sede
+                    <select th:field="*{sedeId}">
+                        <option value="">Todas</option>
+                        <option th:each="sede : ${sedes}" th:value="${sede.id}" th:text="${sede.nombre}"></option>
+                    </select>
+                </label>
+                <label>Estado
+                    <select th:field="*{estado}">
+                        <option value="">Todos</option>
+                        <option th:each="e : ${estados}" th:value="${e}" th:text="${e.etiqueta}"></option>
+                    </select>
+                </label>
+                <label>Servicio
+                    <select th:field="*{servicio}">
+                        <option value="">Todos</option>
+                        <option th:each="s : ${servicios}" th:value="${s}" th:text="${s.etiqueta}"></option>
+                    </select>
+                </label>
+            </div>
+            <div class="grid">
+                <label>Desde
+                    <input th:field="*{desde}" type="date">
+                </label>
+                <label>Hasta
+                    <input th:field="*{hasta}" type="date">
+                </label>
+            </div>
+            <button type="submit">Consultar</button>
+            <a th:href="@{/reportes}">Limpiar filtros</a>
+        </form>
+
+        <p class="form-message form-message-error" role="alert"
+           th:if="${mensajeError}" th:text="${mensajeError}"></p>
+
+        <th:block th:if="${reporte}">
+            <h2>Resumen</h2>
+            <p>Total de citas: <strong th:text="${reporte.citas.size()}"></strong></p>
+            <p th:if="${reporte.citas.isEmpty()}">No hay citas que coincidan con los filtros.</p>
+
+            <th:block th:unless="${reporte.citas.isEmpty()}">
+                <div class="grid">
+                    <article>
+                        <h3>Por sede</h3>
+                        <ul>
+                            <li th:each="item : ${reporte.porSede}" th:text="|${item.key}: ${item.value}|"></li>
+                        </ul>
+                    </article>
+                    <article>
+                        <h3>Por estado</h3>
+                        <ul>
+                            <li th:each="item : ${reporte.porEstado}" th:text="|${item.key}: ${item.value}|"></li>
+                        </ul>
+                    </article>
+                    <article>
+                        <h3>Por servicio</h3>
+                        <ul>
+                            <li th:each="item : ${reporte.porServicio}" th:text="|${item.key}: ${item.value}|"></li>
+                        </ul>
+                    </article>
+                </div>
+
+                <p>
+                    <a role="button"
+                       th:href="@{/reportes/descargar(sedeId=${filtro.sedeId}, desde=${filtro.desde}, hasta=${filtro.hasta}, estado=${filtro.estado}, servicio=${filtro.servicio})}">Descargar CSV</a>
+                </p>
+
+                <div class="overflow-auto">
+                    <table>
+                        <thead>
+                        <tr>
+                            <th>Fecha y hora</th>
+                            <th>Sede</th>
+                            <th>Cliente</th>
+                            <th>Mascota</th>
+                            <th>Servicio</th>
+                            <th>Estado</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="cita : ${reporte.citas}">
+                            <td th:text="${#temporals.format(cita.fechaHora, 'dd/MM/yyyy HH:mm')}"></td>
+                            <td th:text="${cita.sede.nombre}"></td>
+                            <td th:text="${cita.cliente.nombre}"></td>
+                            <td th:text="${cita.mascota.nombre}"></td>
+                            <td th:text="${cita.servicio.etiqueta}"></td>
+                            <td th:text="${cita.estado.etiqueta}"></td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </th:block>
+        </th:block>
+    </section>
+</div>
+</body>
+</html>

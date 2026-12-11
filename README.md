@@ -29,6 +29,7 @@ La aplicación inicia en <http://localhost:8080>.
 | `/citas/crear` | Formulario autenticado para agendar una cita |
 | `/citas/mis-citas` | Citas del cliente autenticado |
 | `/citas/` | Vista vacía temporal de recepción |
+| `/reportes` | Reporte de citas con filtros y descarga CSV (recepción) |
 | `/h2-console` | Consola web de H2 |
 
 El DNI es el usuario de acceso del cliente. El registro puede crear un cliente
@@ -87,6 +88,14 @@ pierden al detenerla.
   misma hora en la misma sede.
 - No se permite agendar dos citas activas a la misma hora.
 
+## Reportes
+
+Recepción puede consultar las citas por sede, periodo (ambos días incluidos),
+estado y servicio, ver los totales y descargar el resultado en CSV (separado
+por `;`). La descarga solo se ofrece cuando hay resultados. El rol de doctor
+todavía no existe, así que no tiene acceso. Como aún no hay forma de cambiar el
+estado de una cita, todas se crean como `Pendiente`.
+
 ## Pruebas y calidad
 
 ```bash
@@ -121,6 +130,7 @@ src/main/resources/
 src/test/java/com/deltavet/
   DeltaApplicationTests.java  Pruebas de contexto y flujo web
   SedeTests.java              Pruebas de selección de sede
+  ReporteTests.java           Pruebas de reportes
 ```
 
 ## Tecnologías
