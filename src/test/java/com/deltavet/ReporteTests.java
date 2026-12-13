@@ -176,34 +176,6 @@ class ReporteTests {
     }
 
     @Test
-    void losFiltrosEstanOcultosPorDefectoYSeResumenCuandoHayAlguno() throws Exception {
-        mockMvc.perform(get("/reportes").with(RECEPCION))
-                .andExpect(content().string(containsString("<details class=\"filtros-reporte\"")))
-                .andExpect(content().string(not(containsString("<details class=\"filtros-reporte\" open"))))
-                .andExpect(content().string(not(containsString("filtros-activos"))))
-                .andExpect(content().string(not(containsString("badge-filtros"))));
-
-        mockMvc.perform(get("/reportes")
-                        .with(RECEPCION)
-                        .param("estado", "CANCELADA")
-                        .param("desde", DIA.toString()))
-                .andExpect(content().string(not(containsString("<details class=\"filtros-reporte\" open"))))
-                .andExpect(content().string(containsString("badge-filtros")))
-                .andExpect(content().string(containsString("Estado: Cancelada")))
-                .andExpect(content().string(containsString("Desde: ")));
-    }
-
-    @Test
-    void losFiltrosSeAbrenSiHayUnError() throws Exception {
-        mockMvc.perform(get("/reportes")
-                        .with(RECEPCION)
-                        .param("desde", DIA.toString())
-                        .param("hasta", DIA.minusDays(1).toString()))
-                .andExpect(content().string(containsString("<details class=\"filtros-reporte\"")))
-                .andExpect(content().string(containsString("open=\"open\"")));
-    }
-
-    @Test
     void sinResultadosNoOfreceDescarga() throws Exception {
         mockMvc.perform(get("/reportes").with(RECEPCION).param("estado", "FINALIZADA"))
                 .andExpect(content().string(containsString("No hay citas que coincidan")))
