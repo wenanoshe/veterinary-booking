@@ -44,9 +44,6 @@
         <p class="form-message form-message-error" role="alert"
            th:if="${mensajeError}" th:text="${mensajeError}"></p>
 
-        <p class="form-message form-message-error" role="alert"
-           th:if="${mensajeError}" th:text="${mensajeError}"></p>
-
         <th:block th:if="${reporte}">
             <h2>Resumen</h2>
             <p>Total de citas: <strong th:text="${reporte.citas.size()}"></strong></p>
@@ -101,53 +98,32 @@
                             <td th:text="${cita.servicio.etiqueta}"></td>
                             <td th:text="${cita.estado.etiqueta}"></td>
                             <td>
-                                <!-- Solo se muestran acciones si la cita no está finalizada/atendida ni cancelada -->
+                                <!-- Solo se muestran acciones si la cita no está finalizada ni cancelada -->
                                 <th:block th:if="${cita.estado == null or (cita.estado.name() != 'FINALIZADA' and cita.estado.name() != 'CANCELADA')}">
-                                    <div style="display: flex; flex-direction: column; gap: 0.4rem; min-width: 195px;">
-                                        <!-- Reprogramar -->
-                                        <form th:action="@{/citas/{id}/reprogramar(id=${cita.id})}"
-                                              method="post"
-                                              style="margin: 0; display: flex; gap: 0.3rem; align-items: center;">
-                                            <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
-                                            <input type="hidden" name="origen" value="reportes" />
-                                            <input type="datetime-local"
-                                                   name="nuevaFechaHora"
-                                                   required
-                                                   style="margin: 0; padding: 0.25rem 0.4rem; font-size: 0.82rem; width: auto;" />
-                                            <button type="submit"
-                                                    style="margin: 0; padding: 0.3rem 0.6rem; font-size: 0.82rem; width: auto;">
-                                                Reprogramar
-                                            </button>
+                                    <div class="acciones-cita">
+                                        <!-- El campo y el botón de reprogramar se asocian a este formulario con el atributo form -->
+                                        <form class="form-oculto" th:id="|reprogramar-${cita.id}|"
+                                              th:action="@{/citas/{id}/reprogramar(id=${cita.id})}" method="post">
+                                            <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                                            <input type="hidden" name="origen" value="reportes">
+                                        </form>
+                                        <input class="acciones-fecha" type="datetime-local" name="nuevaFechaHora"
+                                               required aria-label="Nueva fecha y hora"
+                                               th:attr="form=|reprogramar-${cita.id}|">
+                                        <button type="submit" class="accion accion-reprogramar"
+                                                th:attr="form=|reprogramar-${cita.id}|">Reprogramar</button>
+
+                                        <form th:action="@{/citas/{id}/atendido(id=${cita.id})}" method="post">
+                                            <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                                            <input type="hidden" name="origen" value="reportes">
+                                            <button type="submit" class="accion accion-atendido">Atendido</button>
                                         </form>
 
-                                        <!-- Fila inferior: Cancelar a la izquierda, Atendido a la derecha -->
-                                        <div style="display: flex; gap: 0.35rem; align-items: center;">
-                                            <!-- Cancelar -->
-                                            <form th:action="@{/citas/{id}/cancelar(id=${cita.id})}"
-                                                  method="post"
-                                                  style="margin: 0;">
-                                                <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
-                                                <input type="hidden" name="origen" value="reportes" />
-                                                <button type="submit"
-                                                        class="secondary outline"
-                                                        style="margin: 0; padding: 0.3rem 0.6rem; font-size: 0.82rem; width: auto;">
-                                                    Cancelar
-                                                </button>
-                                            </form>
-
-                                            <!-- Atendido (costado derecho de Cancelar) -->
-                                            <form th:action="@{/citas/{id}/atendido(id=${cita.id})}"
-                                                  method="post"
-                                                  style="margin: 0;">
-                                                <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
-                                                <input type="hidden" name="origen" value="reportes" />
-                                                <button type="submit"
-                                                        class="outline"
-                                                        style="margin: 0; padding: 0.3rem 0.6rem; font-size: 0.82rem; width: auto;">
-                                                    Atendido
-                                                </button>
-                                            </form>
-                                        </div>
+                                        <form th:action="@{/citas/{id}/cancelar(id=${cita.id})}" method="post">
+                                            <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                                            <input type="hidden" name="origen" value="reportes">
+                                            <button type="submit" class="accion accion-cancelar">Cancelar</button>
+                                        </form>
                                     </div>
                                 </th:block>
 
