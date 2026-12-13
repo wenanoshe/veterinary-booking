@@ -48,6 +48,12 @@ There is no CI workflow in this repository yet.
   `Notificacion` for the client. Opening `/citas/mis-citas` shows and marks the
   client's unread notices; `NavigationAdvice` exposes the unread count for the
   menu badge.
+- Clients cancel or reschedule their own appointments from `/citas/mis-citas`
+  (`POST /citas/mis-citas/{id}/cancelar` and `/reprogramar`, `CLIENTE` only).
+  `CitaService` holds the logic for both roles: reception (`clienteId == null`)
+  needs a reason and notifies the client; a client needs ownership, a pending or
+  rescheduled status and a future date. `static/js/reprogramar.js` loads the free
+  times when a date is picked (reports and Mis citas).
 - Bookable times: `HorarioDisponible` (branch + start, unique together) is
   published by reception at `/disponibilidad` (`DisponibilidadService`). A time
   is free while no `Cita` other than `CANCELADA` has the same branch and time;

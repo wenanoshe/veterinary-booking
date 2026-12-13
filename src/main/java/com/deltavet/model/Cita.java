@@ -65,6 +65,11 @@ public class Cita {
         this.estado = EstadoCita.REPROGRAMADA;
     }
 
+    /** True while the appointment can still be cancelled or moved by its client: active and not yet started. */
+    public boolean modificable(LocalDateTime ahora) {
+        return (estado == EstadoCita.PENDIENTE || estado == EstadoCita.REPROGRAMADA) && fechaHora.isAfter(ahora);
+    }
+
     public boolean isReprogramada() {
         return fechaHoraAnterior != null;
     }

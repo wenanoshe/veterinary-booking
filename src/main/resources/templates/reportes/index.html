@@ -165,27 +165,7 @@
             </th:block>
         </th:block>
     </section>
-    <script>
-        // The list always comes from the server, so it only offers times that are still free in the appointment's branch.
-        document.querySelectorAll('.fecha-reprogramar').forEach((fecha) => {
-            fecha.addEventListener('change', async () => {
-                const horario = document.getElementById('horario-' + fecha.dataset.cita);
-                if (!fecha.value) {
-                    horario.innerHTML = '<option value="">Elige primero la fecha</option>';
-                    return;
-                }
-                const consulta = new URLSearchParams({sedeId: fecha.dataset.sede, fecha: fecha.value});
-                try {
-                    const respuesta = await fetch(horario.dataset.url + '?' + consulta);
-                    horario.innerHTML = respuesta.ok
-                            ? await respuesta.text()
-                            : '<option value="">No se pudieron cargar los horarios</option>';
-                } catch (error) {
-                    horario.innerHTML = '<option value="">No se pudieron cargar los horarios</option>';
-                }
-            });
-        });
-    </script>
+    <script th:src="@{/js/reprogramar.js}"></script>
 </div>
 </body>
 </html>
