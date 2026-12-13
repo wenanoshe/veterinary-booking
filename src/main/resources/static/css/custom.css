@@ -273,3 +273,56 @@ h1, h2, h3 {
     grid-template-columns: repeat(2, minmax(7rem, 1fr));
     min-width: 16rem;
 }
+
+
+/* Asignación de doctor en la tabla de reportes */
+.tabla-reporte th,
+.tabla-reporte td {
+    padding-inline: 0.6rem;
+}
+.doctor-nombre {
+    min-width: 5rem;
+    display: inline-block;
+}
+.acciones-cita .asignar-doctor {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: 2fr 1fr;
+    gap: 0.4rem;
+    margin: 0;
+}
+.asignar-doctor select,
+.asignar-doctor button {
+    width: 100%;
+    margin: 0;
+    padding: 0.4rem 0.5rem;
+    font-size: 0.85rem;
+}
+.accion-noasistio {
+    --pico-background-color: #b7791f;
+    --pico-border-color: #b7791f;
+    --pico-color: var(--blanco);
+    --pico-primary-focus: rgba(183, 121, 31, 0.25);
+}
+.accion-noasistio:is(:hover, :active, :focus) {
+    --pico-background-color: #8f5d17;
+    --pico-border-color: #8f5d17;
+    --pico-color: var(--blanco);
+}
+.observacion-atencion {
+    grid-column: 1 / -1;
+    margin: 0;
+    font-size: 0.9rem;
+}
+.acciones-doctor {
+    min-width: 18rem;
+}
+.sedes-doctor label {
+    display: block;
+    margin-bottom: 0.2rem;
+}
+.sedes-doctor button {
+    margin: 0.3rem 0 0;
+    padding: 0.2rem 0.7rem;
+    width: auto;
+}

@@ -24,8 +24,12 @@ public class SecurityConfiguration {
                 .permitAll()
                 .requestMatchers("/citas/")
                 .hasAuthority(UserRole.RECEPCIONISTA.authority())
-                .requestMatchers("/citas/*/reprogramar", "/citas/*/cancelar", "/citas/*/atendido")
+                .requestMatchers("/citas/*/reprogramar", "/citas/*/cancelar", "/citas/*/atendido", "/citas/*/doctor")
                 .hasAuthority(UserRole.RECEPCIONISTA.authority())
+                .requestMatchers("/doctores", "/doctores/**")
+                .hasAuthority(UserRole.RECEPCIONISTA.authority())
+                .requestMatchers("/doctor/**")
+                .hasAuthority(UserRole.DOCTOR.authority())
                 .requestMatchers("/disponibilidad", "/disponibilidad/**")
                 .hasAuthority(UserRole.RECEPCIONISTA.authority())
                 .requestMatchers("/citas/horarios")
@@ -60,8 +64,12 @@ public class SecurityConfiguration {
         return (request, response, authentication) -> {
             boolean receptionist = authentication.getAuthorities().stream()
                     .anyMatch(authority -> UserRole.RECEPCIONISTA.authority().equals(authority.getAuthority()));
+            boolean doctor = authentication.getAuthorities().stream()
+                    .anyMatch(authority -> UserRole.DOCTOR.authority().equals(authority.getAuthority()));
             if (receptionist) {
                 response.sendRedirect("/reportes");
+            } else if (doctor) {
+                response.sendRedirect("/doctor/citas");
             } else {
                 response.sendRedirect("/citas/mis-citas");
             }

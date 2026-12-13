@@ -33,7 +33,12 @@
                 <td th:text="${#temporals.format(cita.fechaHora, 'dd/MM/yyyy HH:mm')}"></td>
                 <td th:text="${cita.mascota.nombre + ' - ' + cita.mascota.raza}"></td>
                 <td th:text="${cita.sede.nombre}"></td>
-                <td th:text="${cita.servicio.etiqueta}"></td>
+                <td>
+                    <span th:text="${cita.servicio.etiqueta}"></span>
+                    <th:block th:if="${cita.doctor != null or cita.activa}">
+                        <br><small th:text="${cita.doctor != null} ? |Doctor: ${cita.doctor.nombre}| : 'Doctor por asignar'"></small>
+                    </th:block>
+                </td>
                 <td>
                     <span th:text="${cita.estado.etiqueta}"></span>
                     <th:block th:if="${cita.reprogramada}">

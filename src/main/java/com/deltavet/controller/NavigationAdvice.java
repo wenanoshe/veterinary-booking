@@ -30,9 +30,11 @@ public class NavigationAdvice {
         }
         return userAccountRepository
                 .findByUsername(RegistrationService.normalizeUsername(authentication.getName()))
-                .map(account -> account.getClient() == null
-                        ? "Recepción"
-                        : account.getClient().getNombre())
+                .map(account -> account.getDoctor() != null
+                        ? account.getDoctor().getNombre()
+                        : account.getClient() == null
+                                ? "Recepción"
+                                : account.getClient().getNombre())
                 .orElse(authentication.getName());
     }
 

@@ -48,6 +48,19 @@ There is no CI workflow in this repository yet.
   `Notificacion` for the client. Opening `/citas/mis-citas` shows and marks the
   client's unread notices; `NavigationAdvice` exposes the unread count for the
   menu badge.
+- Doctors: `UserRole.DOCTOR`, `Doctor` (name, active flag, branches) linked to a
+  `UserAccount`; `Cita` has a nullable `doctor` and an `observacion`. Reception
+  creates doctors at `/doctores` (`DoctorService`) and assigns them with
+  `POST /citas/{id}/doctor` (`CitaService.asignarDoctor`: active appointment,
+  active doctor covering the branch, no other appointment at that time).
+  Clients never choose a doctor. Doctors use `/doctor/citas` (`AtencionService`):
+  only their own appointments; from the start time they can finish (note
+  required) or mark a no-show, and edit the note afterwards. Reception cannot
+  mark "atendido" when a doctor is assigned. Rescheduling keeps the doctor only
+  if free at the new time. `Cita.fechaHora` has no `@Future` on purpose: Hibernate
+  would reject the update that attends a past appointment (the booking form
+  validates it). `config/DoctorPruebaDataLoader` is opt-in
+  (`deltavet.doctor-prueba.habilitado`).
 - Clients cancel or reschedule their own appointments from `/citas/mis-citas`
   (`POST /citas/mis-citas/{id}/cancelar` and `/reprogramar`, `CLIENTE` only).
   `CitaService` holds the logic for both roles: reception (`clienteId == null`)
