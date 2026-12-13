@@ -1,7 +1,7 @@
 :root {
     --blanco: #fff;
     --azul-oscuro: #003054;   /* barra superior */
-    --azul-marca: #005a94;    /* tarjeta urgencias, títulos */
+    --azul-marca: #003054;    /* tarjeta urgencias, títulos */
     --pico-primary: var(--azul-marca);
     --pico-primary-background: var(--azul-marca);
     --pico-primary-hover: #0a6fb0;
@@ -37,8 +37,8 @@ h1, h2, h3 {
     color: var(--blanco);
 }
 .site-header .nav-cta:hover {
-    background: #0a6fb0;
-    border-color: #0a6fb0;
+    background: #003054;
+    border-color: #003054;
 }
 .brand-logo {
     display: block;
