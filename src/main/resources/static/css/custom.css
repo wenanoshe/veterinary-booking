@@ -210,3 +210,59 @@ h1, h2, h3 {
     color: var(--azul-oscuro);
     font-size: 0.9rem;
 }
+
+
+/* Gestión de disponibilidad */
+.form-inline {
+    display: inline-block;
+    margin: 0;
+}
+.form-inline button {
+    margin: 0;
+    padding: 0.1rem 0.6rem;
+    width: auto;
+}
+.lista-horarios {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+.lista-horarios li {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    margin: 0;
+    padding: 0.2rem 0.6rem;
+    border: 1px solid #cfd6dd;
+    border-radius: 0.5rem;
+}
+.lista-horarios li.reservado {
+    background: #f3e3e1;
+    border-color: #b42318;
+}
+.lista-horarios li.atendida {
+    background: #e3edf7;
+    border-color: #005a94;
+}
+.lista-horarios li.no-asistio {
+    background: #fbf0d9;
+    border-color: #b7791f;
+}
+.lista-horarios li.pasado {
+    background: #eceef0;
+    border-color: #8a949e;
+    color: #55606b;
+}
+.lista-horarios li.libre {
+    background: #e6f2ea;
+    border-color: #1b7a3d;
+}
+
+
+.filtro-agenda button {
+    align-self: end;
+    margin-bottom: 1rem;
+}

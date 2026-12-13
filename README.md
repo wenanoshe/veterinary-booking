@@ -29,6 +29,7 @@ La aplicación inicia en <http://localhost:8080>.
 | `/citas/crear` | Formulario autenticado para agendar una cita |
 | `/citas/mis-citas` | Citas del cliente autenticado |
 | `/citas/` | Vista vacía temporal de recepción |
+| `/disponibilidad` | Publicar y revisar los horarios disponibles (recepción) |
 | `/reportes` | Reporte de citas con filtros y descarga CSV (recepción) |
 | `/h2-console` | Consola web de H2 |
 
@@ -96,6 +97,37 @@ por `;`). La descarga solo se ofrece cuando hay resultados. El rol de doctor
 todavía no existe, así que no tiene acceso. Como aún no hay forma de cambiar el
 estado de una cita, todas se crean como `Pendiente`.
 
+## Disponibilidad de citas
+
+Las citas solo se pueden agendar en horarios que recepción publicó antes, tanto
+para clientes como para recepción. En `/disponibilidad`, recepción publica
+horarios de **un día** o de **una semana o rango** (hasta 31 días, con los días
+de la semana que elija), indicando sede, hora de inicio y fin y la duración fija
+de cada turno (15, 20, 30, 45 o 60 minutos). Repetir una carga no duplica
+horarios, y los horarios pasados se omiten. Desde la misma pantalla se pueden
+revisar los 7 días siguientes, marcados como libres u ocupados, y quitar los
+libres.
+
+Un horario está libre mientras no exista una cita activa en esa sede y hora, así
+que cancelar una cita lo libera sola. El formulario de agendar pide sede y fecha
+y muestra solo los horarios libres; el servidor vuelve a comprobarlo al guardar.
+Al reprogramar, la nueva fecha también debe ser un horario publicado y libre de
+la misma sede.
+
+Al arrancar no hay horarios publicados, así que nadie puede agendar hasta que
+recepción los cargue. Para demos locales, poner
+`deltavet.disponibilidad.datos-ejemplo=true` en `application.properties`
+publica los próximos 14 días (lunes a viernes, de 8:00 a 17:00, cada 30
+minutos) en todas las sedes si la tabla está vacía.
+
+## Usuario de prueba
+
+Para probar como cliente sin registrarse cada vez (H2 se vacía al reiniciar),
+poner `deltavet.usuario-prueba.habilitado=true` en `application.properties`, o
+arrancar con `./mvnw spring-boot:run -Dspring-boot.run.arguments=--deltavet.usuario-prueba.habilitado=true`.
+Se crea el cliente **DNI `123456789`**, contraseña **`prueba123`**, sin mascotas ni
+citas. La contraseña es pública: nunca habilitarlo fuera de pruebas locales.
+
 ## Reprogramación de citas
 
 Al reprogramar una cita, recepción debe escribir un motivo (hasta 500
@@ -129,7 +161,7 @@ y `config/spotbugs/exclude.xml`. No hay workflow de CI configurado actualmente.
 ```text
 src/main/java/com/deltavet/
   DeltaApplication.java
-  config/                     Seguridad y carga de las sedes de ejemplo
+  config/                     Seguridad y carga de sedes y horarios de ejemplo
   controller/                 Controladores MVC de inicio y citas
   model/                      Cliente, Mascota, Sede, Cita, cuenta y roles
   repository/                 Repositorios Spring Data JPA
@@ -144,6 +176,8 @@ src/test/java/com/deltavet/
   SedeTests.java              Pruebas de selección de sede
   ReporteTests.java           Pruebas de reportes
   ReprogramacionTests.java    Pruebas de reprogramación y avisos
+  DisponibilidadTests.java    Pruebas de horarios disponibles
+  UsuarioPruebaTests.java     Pruebas del usuario de prueba
 ```
 
 ## Tecnologías

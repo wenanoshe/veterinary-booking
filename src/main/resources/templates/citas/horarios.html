@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+<!-- Only the options: the booking form loads this fragment when the branch or the date changes. -->
+<th:block th:fragment="opciones">
+    <option value=""
+            th:text="${horarios == null} ? 'Elige primero la sede y la fecha' : (${#lists.isEmpty(horarios)} ? 'No hay horarios disponibles ese día' : 'Selecciona un horario')"></option>
+    <option th:each="horario : ${horarios}" th:value="${horario.inicio}"
+            th:selected="${seleccionado != null and seleccionado == horario.inicio}"
+            th:text="${#temporals.format(horario.inicio, 'HH:mm')}"></option>
+</th:block>
+</body>
+</html>

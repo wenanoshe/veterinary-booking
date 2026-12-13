@@ -5,6 +5,7 @@ import com.deltavet.model.Cita;
 import com.deltavet.model.Cliente;
 import com.deltavet.model.Especie;
 import com.deltavet.model.EstadoCita;
+import com.deltavet.model.HorarioDisponible;
 import com.deltavet.model.Mascota;
 import com.deltavet.model.Notificacion;
 import com.deltavet.model.TipoServicio;
@@ -12,14 +13,17 @@ import com.deltavet.model.UserAccount;
 import com.deltavet.model.UserRole;
 import com.deltavet.repository.CitaRepository;
 import com.deltavet.repository.ClienteRepository;
+import com.deltavet.repository.HorarioDisponibleRepository;
 import com.deltavet.repository.MascotaRepository;
 import com.deltavet.repository.NotificacionRepository;
 import com.deltavet.repository.SedeRepository;
 import com.deltavet.repository.UserAccountRepository;
 import com.deltavet.service.RegistrationService;
 import jakarta.validation.Valid;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.List;
 import java.util.Objects;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -48,6 +52,7 @@ public class CitaController {
     private final UserAccountRepository userAccountRepository;
     private final SedeRepository sedeRepository;
     private final NotificacionRepository notificacionRepository;
+    private final HorarioDisponibleRepository horarioRepository;
 
     public CitaController(
             CitaRepository citaRepository,
@@ -55,7 +60,9 @@ public class CitaController {
             MascotaRepository mascotaRepository,
             UserAccountRepository userAccountRepository,
             SedeRepository sedeRepository,
-            NotificacionRepository notificacionRepository) {
+            NotificacionRepository notificacionRepository,
+            HorarioDisponibleRepository horarioRepository) {
+        this.horarioRepository = horarioRepository;
         this.notificacionRepository = notificacionRepository;
         this.sedeRepository = sedeRepository;
         this.citaRepository = citaRepository;
@@ -91,11 +98,8 @@ public class CitaController {
         }
 
         Mascota pet = resolvePet(form, client, result);
-        if (!result.hasErrors()
-                && citaRepository.existsByFechaHoraAndSedeAndEstadoNot(
-                        form.getAppointmentDateTime(), form.getSede(), EstadoCita.CANCELADA)) {
-            result.rejectValue(
-                    "appointmentDateTime", "ocupado", "Este horario ya está ocupado en la sede seleccionada.");
+        if (!result.hasErrors()) {
+            validarHorario(form, result);
         }
         if (result.hasErrors()) {
             model.addAttribute("validacionRealizada", true);
@@ -160,6 +164,19 @@ public class CitaController {
         if (motivoLimpio.length() > MOTIVO_MAXIMO) {
             redirectAttributes.addFlashAttribute(
                     "mensajeError", "El motivo no puede superar " + MOTIVO_MAXIMO + " caracteres.");
+            return destino;
+        }
+
+        // The new time must be a published, free time of the same branch.
+        if (horarioRepository.bloquear(cita.getSede().getId(), nuevaFechaHora).isEmpty()) {
+            redirectAttributes.addFlashAttribute(
+                    "mensajeError",
+                    "La nueva fecha no es un horario disponible en "
+                            + cita.getSede().getNombre() + ".");
+            return destino;
+        }
+        if (citaRepository.existsByFechaHoraAndSedeAndEstadoNot(nuevaFechaHora, cita.getSede(), EstadoCita.CANCELADA)) {
+            redirectAttributes.addFlashAttribute("mensajeError", "Ese horario ya está ocupado en la sede.");
             return destino;
         }
 
@@ -285,12 +302,52 @@ public class CitaController {
         return pet;
     }
 
+    /** Only a published, still free time of the chosen branch can be booked; the row lock serialises bookings. */
+    private void validarHorario(CitaForm form, BindingResult result) {
+        if (horarioRepository
+                .bloquear(form.getSede().getId(), form.getAppointmentDateTime())
+                .isEmpty()) {
+            result.rejectValue(
+                    "appointmentDateTime", "noDisponible", "Elige uno de los horarios disponibles de la sede.");
+        } else if (citaRepository.existsByFechaHoraAndSedeAndEstadoNot(
+                form.getAppointmentDateTime(), form.getSede(), EstadoCita.CANCELADA)) {
+            result.rejectValue(
+                    "appointmentDateTime", "ocupado", "Este horario ya está ocupado en la sede seleccionada.");
+        }
+    }
+
+    @GetMapping("/horarios")
+    public String horarios(
+            @RequestParam("sedeId") Long sedeId,
+            @RequestParam("fecha") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fecha,
+            Model model) {
+        model.addAttribute("horarios", horariosLibres(sedeId, fecha));
+        return "citas/horarios :: opciones";
+    }
+
+    private List<HorarioDisponible> horariosLibres(Long sedeId, LocalDate fecha) {
+        return horarioRepository.libres(
+                sedeId,
+                fecha.atStartOfDay(),
+                fecha.plusDays(1).atStartOfDay(),
+                LocalDateTime.now(),
+                EstadoCita.CANCELADA);
+    }
+
     private void prepareForm(CitaForm form, UserDetails user, Model model) {
         boolean receptionist = isReceptionist(user);
         model.addAttribute("esRecepcionista", receptionist);
         model.addAttribute("sedes", sedeRepository.findAll());
         model.addAttribute("servicios", TipoServicio.values());
         model.addAttribute("especies", Especie.values());
+        LocalDate fechaCita = form.getAppointmentDateTime() == null
+                ? null
+                : form.getAppointmentDateTime().toLocalDate();
+        model.addAttribute("fechaCita", fechaCita);
+        model.addAttribute("seleccionado", form.getAppointmentDateTime());
+        if (form.getSede() != null && fechaCita != null) {
+            model.addAttribute("horarios", horariosLibres(form.getSede().getId(), fechaCita));
+        }
         if (receptionist) {
             model.addAttribute("clientes", clienteRepository.findAllByOrderByNombreAsc());
             model.addAttribute("mascotas", mascotaRepository.findAll());

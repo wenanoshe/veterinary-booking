@@ -10,12 +10,15 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.deltavet.model.HorarioDisponible;
 import com.deltavet.model.Sede;
 import com.deltavet.repository.CitaRepository;
+import com.deltavet.repository.HorarioDisponibleRepository;
 import com.deltavet.repository.SedeRepository;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -43,6 +46,15 @@ class SedeTests {
 
     @Autowired
     private CitaRepository citaRepository;
+
+    @Autowired
+    private HorarioDisponibleRepository horarioRepository;
+
+    @BeforeEach
+    void publicarHorarioEnTodasLasSedes() {
+        LocalDateTime hora = LocalDateTime.parse(HORA);
+        sedeRepository.findAll().forEach(sede -> horarioRepository.save(new HorarioDisponible(sede, hora)));
+    }
 
     private ResultActions agendar(String sede) throws Exception {
         return mockMvc.perform(post("/citas")

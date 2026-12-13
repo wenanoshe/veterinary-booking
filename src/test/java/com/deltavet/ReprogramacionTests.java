@@ -16,10 +16,12 @@ import com.deltavet.model.Cita;
 import com.deltavet.model.Cliente;
 import com.deltavet.model.Especie;
 import com.deltavet.model.EstadoCita;
+import com.deltavet.model.HorarioDisponible;
 import com.deltavet.model.Mascota;
 import com.deltavet.model.TipoServicio;
 import com.deltavet.repository.CitaRepository;
 import com.deltavet.repository.ClienteRepository;
+import com.deltavet.repository.HorarioDisponibleRepository;
 import com.deltavet.repository.MascotaRepository;
 import com.deltavet.repository.NotificacionRepository;
 import com.deltavet.repository.SedeRepository;
@@ -72,12 +74,16 @@ class ReprogramacionTests {
     @Autowired
     private NotificacionRepository notificacionRepository;
 
+    @Autowired
+    private HorarioDisponibleRepository horarioRepository;
+
     private Cita cita;
 
     @BeforeEach
     void crearCitaDeUnCliente() {
         registrationService.register("Ana Pérez", "12345678", "555123456", "clave-segura");
         cita = nuevaCita(clienteRepository.findByDniIgnoreCase("12345678").orElseThrow(), "Luna");
+        horarioRepository.save(new HorarioDisponible(cita.getSede(), nueva));
     }
 
     private Cita nuevaCita(Cliente cliente, String nombreMascota) {
@@ -132,6 +138,23 @@ class ReprogramacionTests {
                 .andExpect(flash().attribute("mensajeError", "Debes indicar una fecha y hora futura."));
         reprogramar(nueva, "x".repeat(501))
                 .andExpect(flash().attribute("mensajeError", "El motivo no puede superar 500 caracteres."));
+
+        assertThat(citaRepository.findById(cita.getId()).orElseThrow().isReprogramada())
+                .isFalse();
+        assertThat(notificacionRepository.count()).isZero();
+    }
+
+    @Test
+    void soloSePuedeReprogramarAUnHorarioPublicadoYLibre() throws Exception {
+        reprogramar(nueva.plusDays(1), MOTIVO)
+                .andExpect(flash().attribute(
+                                "mensajeError", "La nueva fecha no es un horario disponible en Sede Medellín."));
+
+        Cita otra = nuevaCita(clienteRepository.findByDniIgnoreCase("12345678").orElseThrow(), "Nube");
+        otra.reprogramar(nueva, "ocupa el horario");
+        citaRepository.save(otra);
+        reprogramar(nueva, MOTIVO)
+                .andExpect(flash().attribute("mensajeError", "Ese horario ya está ocupado en la sede."));
 
         assertThat(citaRepository.findById(cita.getId()).orElseThrow().isReprogramada())
                 .isFalse();

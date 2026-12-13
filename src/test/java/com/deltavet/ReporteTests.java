@@ -204,6 +204,18 @@ class ReporteTests {
     }
 
     @Test
+    void alReprogramarSoloSeEligeLaFechaYLosHorariosSalenDeLaSedeDeLaCita() throws Exception {
+        mockMvc.perform(get("/reportes")
+                        .with(RECEPCION)
+                        .param("sedeId", primera.getId().toString()))
+                .andExpect(content().string(containsString("class=\"acciones-fecha fecha-reprogramar\" type=\"date\"")))
+                .andExpect(content().string(containsString("data-sede=\"" + primera.getId() + "\"")))
+                .andExpect(content().string(containsString("name=\"nuevaFechaHora\"")))
+                .andExpect(content().string(containsString("Elige primero la fecha")))
+                .andExpect(content().string(not(containsString("datetime-local"))));
+    }
+
+    @Test
     void sinResultadosNoOfreceDescarga() throws Exception {
         mockMvc.perform(get("/reportes").with(RECEPCION).param("estado", "FINALIZADA"))
                 .andExpect(content().string(containsString("No hay citas que coincidan")))

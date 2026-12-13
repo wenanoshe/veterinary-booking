@@ -19,4 +19,7 @@ public interface CitaRepository extends JpaRepository<Cita, Long>, JpaSpecificat
     boolean existsByFechaHoraAndSedeAndEstadoNot(LocalDateTime fechaHora, Sede sede, EstadoCita estadoCita);
 
     List<Cita> findAllByClienteIdOrderByFechaHoraDesc(Long clienteId);
+
+    List<Cita> findAllBySedeIdAndFechaHoraGreaterThanEqualAndFechaHoraLessThanAndEstadoNot(
+            Long sedeId, LocalDateTime desde, LocalDateTime hasta, EstadoCita estado);
 }

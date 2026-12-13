@@ -11,14 +11,17 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.deltavet.model.Cliente;
 import com.deltavet.model.Especie;
+import com.deltavet.model.HorarioDisponible;
 import com.deltavet.model.Mascota;
 import com.deltavet.repository.CitaRepository;
 import com.deltavet.repository.ClienteRepository;
+import com.deltavet.repository.HorarioDisponibleRepository;
 import com.deltavet.repository.MascotaRepository;
 import com.deltavet.repository.SedeRepository;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -46,6 +49,17 @@ class DeltaApplicationTests {
 
     @Autowired
     private SedeRepository sedeRepository;
+
+    @Autowired
+    private HorarioDisponibleRepository horarioRepository;
+
+    private final LocalDateTime horaCita =
+            LocalDateTime.now().plusDays(2).withSecond(0).withNano(0);
+
+    @BeforeEach
+    void publicarHorarioEnTodasLasSedes() {
+        sedeRepository.findAll().forEach(sede -> horarioRepository.save(new HorarioDisponible(sede, horaCita)));
+    }
 
     private String sedeId() {
         return sedeRepository.findAll().get(0).getId().toString();
@@ -288,10 +302,6 @@ class DeltaApplicationTests {
     }
 
     private String futureAppointment() {
-        return LocalDateTime.now()
-                .plusDays(2)
-                .withSecond(0)
-                .withNano(0)
-                .format(DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm"));
+        return horaCita.format(DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm"));
     }
 }

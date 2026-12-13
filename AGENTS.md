@@ -48,6 +48,14 @@ There is no CI workflow in this repository yet.
   `Notificacion` for the client. Opening `/citas/mis-citas` shows and marks the
   client's unread notices; `NavigationAdvice` exposes the unread count for the
   menu badge.
+- Bookable times: `HorarioDisponible` (branch + start, unique together) is
+  published by reception at `/disponibilidad` (`DisponibilidadService`). A time
+  is free while no `Cita` other than `CANCELADA` has the same branch and time;
+  it has no status of its own. Booking (`POST /citas`) and rescheduling accept
+  only published, free times and lock the row with `bloquear(...)`.
+  `GET /citas/horarios` returns the `opciones` Thymeleaf fragment that the
+  booking form loads with `fetch`. `config/HorarioDataLoader` publishes sample
+  times only when `deltavet.disponibilidad.datos-ejemplo=true`.
 - `/h2-console` exposes the H2 web console during local development.
 - `application.properties` configures the app name, H2 in-memory database,
   JPA schema updates, SQL logging, H2 console, and Thymeleaf caching.
