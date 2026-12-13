@@ -6,17 +6,20 @@ import com.deltavet.model.Cliente;
 import com.deltavet.model.Especie;
 import com.deltavet.model.EstadoCita;
 import com.deltavet.model.Mascota;
+import com.deltavet.model.Notificacion;
 import com.deltavet.model.TipoServicio;
 import com.deltavet.model.UserAccount;
 import com.deltavet.model.UserRole;
 import com.deltavet.repository.CitaRepository;
 import com.deltavet.repository.ClienteRepository;
 import com.deltavet.repository.MascotaRepository;
+import com.deltavet.repository.NotificacionRepository;
 import com.deltavet.repository.SedeRepository;
 import com.deltavet.repository.UserAccountRepository;
 import com.deltavet.service.RegistrationService;
 import jakarta.validation.Valid;
 import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.Objects;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -36,18 +39,24 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 @Controller
 @RequestMapping("/citas")
 public class CitaController {
+    private static final int MOTIVO_MAXIMO = 500;
+    private static final DateTimeFormatter FECHA_HORA = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
+
     private final CitaRepository citaRepository;
     private final ClienteRepository clienteRepository;
     private final MascotaRepository mascotaRepository;
     private final UserAccountRepository userAccountRepository;
     private final SedeRepository sedeRepository;
+    private final NotificacionRepository notificacionRepository;
 
     public CitaController(
             CitaRepository citaRepository,
             ClienteRepository clienteRepository,
             MascotaRepository mascotaRepository,
             UserAccountRepository userAccountRepository,
-            SedeRepository sedeRepository) {
+            SedeRepository sedeRepository,
+            NotificacionRepository notificacionRepository) {
+        this.notificacionRepository = notificacionRepository;
         this.sedeRepository = sedeRepository;
         this.citaRepository = citaRepository;
         this.clienteRepository = clienteRepository;
@@ -121,10 +130,12 @@ public class CitaController {
     }
 
     @PostMapping("/{id}/reprogramar")
+    @Transactional
     public String reprogramar(
             @PathVariable("id") Long id,
             @RequestParam("nuevaFechaHora") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME)
                     LocalDateTime nuevaFechaHora,
+            @RequestParam(name = "motivo", required = false) String motivo,
             @RequestParam(name = "origen", required = false) String origen,
             RedirectAttributes redirectAttributes) {
 
@@ -136,14 +147,35 @@ public class CitaController {
             return destino;
         }
 
-        if (nuevaFechaHora == null) {
-            redirectAttributes.addFlashAttribute("mensajeError", "Debes indicar una fecha y hora válida.");
+        if (nuevaFechaHora == null || !nuevaFechaHora.isAfter(LocalDateTime.now())) {
+            redirectAttributes.addFlashAttribute("mensajeError", "Debes indicar una fecha y hora futura.");
             return destino;
         }
 
-        cita.setFechaHora(nuevaFechaHora);
-        cita.setEstado(EstadoCita.PENDIENTE);
+        String motivoLimpio = motivo == null ? "" : motivo.trim();
+        if (motivoLimpio.isEmpty()) {
+            redirectAttributes.addFlashAttribute("mensajeError", "Indica el motivo de la reprogramación.");
+            return destino;
+        }
+        if (motivoLimpio.length() > MOTIVO_MAXIMO) {
+            redirectAttributes.addFlashAttribute(
+                    "mensajeError", "El motivo no puede superar " + MOTIVO_MAXIMO + " caracteres.");
+            return destino;
+        }
+
+        LocalDateTime anterior = cita.getFechaHora();
+        cita.reprogramar(nuevaFechaHora, motivoLimpio);
         citaRepository.save(cita);
+        notificacionRepository.save(new Notificacion(
+                cita.getCliente(),
+                "Tu cita de %s para %s en %s se reprogramó del %s al %s. Motivo: %s"
+                        .formatted(
+                                cita.getServicio().getEtiqueta(),
+                                cita.getMascota().getNombre(),
+                                cita.getSede().getNombre(),
+                                FECHA_HORA.format(anterior),
+                                FECHA_HORA.format(nuevaFechaHora),
+                                motivoLimpio)));
         redirectAttributes.addFlashAttribute("mensajeExito", "Cita reprogramada correctamente.");
         return destino;
     }

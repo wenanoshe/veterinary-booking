@@ -1,5 +1,6 @@
 package com.deltavet.model;
 
+import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
@@ -49,6 +50,32 @@ public class Cita {
 
     @Enumerated(EnumType.STRING)
     private EstadoCita estado = EstadoCita.PENDIENTE;
+
+    /** Date and time before the last reschedule; null while the appointment was never moved. */
+    private LocalDateTime fechaHoraAnterior;
+
+    @Column(length = 500)
+    private String motivoReprogramacion;
+
+    /** Moves the appointment and keeps what the client needs to understand the change. */
+    public void reprogramar(LocalDateTime nuevaFechaHora, String motivo) {
+        this.fechaHoraAnterior = this.fechaHora;
+        this.fechaHora = nuevaFechaHora;
+        this.motivoReprogramacion = motivo;
+        this.estado = EstadoCita.REPROGRAMADA;
+    }
+
+    public boolean isReprogramada() {
+        return fechaHoraAnterior != null;
+    }
+
+    public LocalDateTime getFechaHoraAnterior() {
+        return fechaHoraAnterior;
+    }
+
+    public String getMotivoReprogramacion() {
+        return motivoReprogramacion;
+    }
 
     public Long getId() {
         return id;

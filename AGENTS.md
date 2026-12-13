@@ -43,6 +43,11 @@ There is no CI workflow in this repository yet.
 - `/citas/` renders the appointment directory (`templates/citas/lista.html`).
 - `/reportes` (receptionist only) filters appointments by branch, period,
   status, and service; `/reportes/descargar` exports the same query as CSV.
+- Rescheduling (`POST /citas/{id}/reprogramar`) requires a reason and a future
+  date, moves the `Cita` to `EstadoCita.REPROGRAMADA`, stores the previous date and the reason, and creates a
+  `Notificacion` for the client. Opening `/citas/mis-citas` shows and marks the
+  client's unread notices; `NavigationAdvice` exposes the unread count for the
+  menu badge.
 - `/h2-console` exposes the H2 web console during local development.
 - `application.properties` configures the app name, H2 in-memory database,
   JPA schema updates, SQL logging, H2 console, and Thymeleaf caching.

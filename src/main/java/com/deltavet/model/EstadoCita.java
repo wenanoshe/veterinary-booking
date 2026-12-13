@@ -2,6 +2,7 @@ package com.deltavet.model;
 
 public enum EstadoCita {
     PENDIENTE("Pendiente"),
+    REPROGRAMADA("Reprogramada"),
     CANCELADA("Cancelada"),
     FINALIZADA("Finalizada"),
     SIN_ASISTENCIA("Sin asistencia");

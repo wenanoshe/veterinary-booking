@@ -155,3 +155,23 @@ h1, h2, h3 {
     --pico-border-color: #8f1c12;
     --pico-color: var(--blanco);
 }
+
+
+/* Avisos de reprogramación para el cliente */
+.badge-notificacion {
+    display: inline-block;
+    min-width: 1.4rem;
+    margin-left: 0.3rem;
+    padding: 0 0.4rem;
+    border-radius: 999px;
+    background: #b42318;
+    color: var(--blanco);
+    font-size: 0.8rem;
+    font-weight: 700;
+    line-height: 1.4rem;
+    text-align: center;
+}
+.notificacion {
+    margin-bottom: 1rem;
+    border-left: 0.3rem solid var(--azul-marca);
+}
