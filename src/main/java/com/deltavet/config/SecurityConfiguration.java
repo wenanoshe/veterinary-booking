@@ -4,6 +4,7 @@ import com.deltavet.model.UserRole;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.annotation.web.configurers.HeadersConfigurer;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
@@ -23,6 +24,8 @@ public class SecurityConfiguration {
                 .permitAll()
                 .requestMatchers("/citas/")
                 .hasAuthority(UserRole.RECEPCIONISTA.authority())
+                .requestMatchers("/citas/*/reprogramar", "/citas/*/cancelar", "/citas/*/atendido")
+                .hasAuthority(UserRole.RECEPCIONISTA.authority())
                 .requestMatchers("/reportes", "/reportes/**")
                 .hasAuthority(UserRole.RECEPCIONISTA.authority())
                 .requestMatchers("/citas/crear", "/citas")
@@ -40,7 +43,7 @@ public class SecurityConfiguration {
                 (request, response, exception) -> response.sendRedirect("/acceso?loginRequired")));
         http.logout(logout -> logout.logoutSuccessUrl("/").permitAll());
         http.csrf(csrf -> csrf.ignoringRequestMatchers("/h2-console/**"));
-        http.headers(headers -> headers.frameOptions(frame -> frame.sameOrigin()));
+        http.headers(headers -> headers.frameOptions(HeadersConfigurer.FrameOptionsConfig::sameOrigin));
         return http.build();
     }
 
@@ -54,7 +57,7 @@ public class SecurityConfiguration {
             boolean receptionist = authentication.getAuthorities().stream()
                     .anyMatch(authority -> UserRole.RECEPCIONISTA.authority().equals(authority.getAuthority()));
             if (receptionist) {
-                response.sendRedirect("/citas/crear");
+                response.sendRedirect("/reportes");
             } else {
                 response.sendRedirect("/citas/mis-citas");
             }
@@ -62,8 +65,6 @@ public class SecurityConfiguration {
     }
 
     private AuthenticationFailureHandler authenticationFailureHandler() {
-        return (request, response, exception) -> {
-            response.sendRedirect("/acceso?error");
-        };
+        return (request, response, exception) -> response.sendRedirect("/acceso?error");
     }
 }

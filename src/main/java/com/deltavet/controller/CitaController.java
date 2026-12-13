@@ -16,17 +16,18 @@ import com.deltavet.repository.SedeRepository;
 import com.deltavet.repository.UserAccountRepository;
 import com.deltavet.service.RegistrationService;
 import jakarta.validation.Valid;
+
+import java.time.LocalDateTime;
 import java.util.Objects;
+
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Controller;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.ModelAttribute;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 @Controller
@@ -99,6 +100,7 @@ public class CitaController {
             client = clienteRepository.save(client);
         }
         if ("new".equals(form.getPetMode())) {
+            assert pet != null;
             pet.setCliente(client);
             pet = mascotaRepository.save(pet);
         }
@@ -111,8 +113,56 @@ public class CitaController {
         appointment.setFechaHora(form.getAppointmentDateTime());
         citaRepository.save(appointment);
 
+
         redirectAttributes.addFlashAttribute("mensajeExito", "La cita se agendó correctamente.");
         return receptionist ? "redirect:/citas/crear" : "redirect:/citas/mis-citas";
+    }
+    @PostMapping("/{id}/reprogramar")
+    public String reprogramar(
+            @PathVariable("id") Long id,
+            @RequestParam("nuevaFechaHora")
+            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime nuevaFechaHora,
+            @RequestParam(name = "origen", required = false) String origen,
+            RedirectAttributes redirectAttributes) {
+
+        String destino = "reportes".equals(origen) ? "redirect:/reportes" : "redirect:/citas/lista";
+
+        Cita cita = citaRepository.findById(id).orElse(null);
+        if (cita == null) {
+            redirectAttributes.addFlashAttribute("mensajeError", "No se encontró la cita.");
+            return destino;
+        }
+
+        if (nuevaFechaHora == null) {
+            redirectAttributes.addFlashAttribute("mensajeError", "Debes indicar una fecha y hora válida.");
+            return destino;
+        }
+
+        cita.setFechaHora(nuevaFechaHora);
+        cita.setEstado(EstadoCita.PENDIENTE);
+        citaRepository.save(cita);
+        redirectAttributes.addFlashAttribute("mensajeExito", "Cita reprogramada correctamente.");
+        return destino;
+    }
+
+    @PostMapping("/{id}/cancelar")
+    public String cancelar(
+            @PathVariable("id") Long id,
+            @RequestParam(name = "origen", required = false) String origen,
+            RedirectAttributes redirectAttributes) {
+
+        String destino = "reportes".equals(origen) ? "redirect:/reportes" : "redirect:/citas/lista";
+
+        Cita cita = citaRepository.findById(id).orElse(null);
+        if (cita == null) {
+            redirectAttributes.addFlashAttribute("mensajeError", "No se encontró la cita.");
+            return destino;
+        }
+
+        cita.setEstado(EstadoCita.CANCELADA);
+        citaRepository.save(cita);
+        redirectAttributes.addFlashAttribute("mensajeExito", "Cita cancelada correctamente.");
+        return destino;
     }
 
     private Cliente resolveReceptionistClient(CitaForm form, BindingResult result) {
@@ -143,6 +193,25 @@ public class CitaController {
                     "customerDni", "duplicado", "Ese DNI ya está registrado; selecciona el cliente existente.");
         }
         return null;
+    }
+    @PostMapping("/{id}/atendido")
+    public String marcarAtendido(
+            @PathVariable("id") Long id,
+            @RequestParam(name = "origen", required = false) String origen,
+            RedirectAttributes redirectAttributes) {
+
+        String destino = "reportes".equals(origen) ? "redirect:/reportes" : "redirect:/citas/lista";
+
+        Cita cita = citaRepository.findById(id).orElse(null);
+        if (cita == null) {
+            redirectAttributes.addFlashAttribute("mensajeError", "No se encontró la cita.");
+            return destino;
+        }
+
+        cita.setEstado(EstadoCita.FINALIZADA); // Ajusta al nombre exacto en tu enum EstadoCita
+        citaRepository.save(cita);
+        redirectAttributes.addFlashAttribute("mensajeExito", "Cita marcada como atendida.");
+        return destino;
     }
 
     private Mascota resolvePet(CitaForm form, Cliente client, BindingResult result) {
