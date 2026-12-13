@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout('Mi agenda', ~{::.page})}">
+<body>
+<div class="page">
+    <section class="container">
+        <h1>Mi agenda</h1>
+
+        <p class="form-message form-message-success" role="status"
+           th:if="${mensajeExito}" th:text="${mensajeExito}"></p>
+        <p class="form-message form-message-error" role="alert"
+           th:if="${mensajeError}" th:text="${mensajeError}"></p>
+
+        <form th:action="@{/doctor/citas}" method="get" class="grid filtro-agenda">
+            <label>Desde
+                <input type="date" name="desde" th:value="${desde}">
+            </label>
+            <label>Hasta
+                <input type="date" name="hasta" th:value="${hasta}">
+            </label>
+            <label>Estado
+                <select name="estado">
+                    <option value="">Todos</option>
+                    <option th:each="e : ${estados}" th:value="${e}" th:text="${e.etiqueta}"
+                            th:selected="${estadoFiltro != null and estadoFiltro == e}"></option>
+                </select>
+            </label>
+            <button type="submit" class="secondary">Filtrar</button>
+        </form>
+        <p><a th:href="@{/doctor/citas}">Ver desde hoy</a></p>
+
+        <p th:if="${#lists.isEmpty(citas)}">No tienes citas asignadas con estos filtros.</p>
+        <div class="overflow-auto" th:unless="${#lists.isEmpty(citas)}">
+            <table>
+                <thead>
+                <tr>
+                    <th>Fecha y hora</th>
+                    <th>Sede</th>
+                    <th>Mascota</th>
+                    <th>Cliente</th>
+                    <th>Servicio</th>
+                    <th>Estado</th>
+                    <th>Atención</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="cita : ${citas}">
+                    <td th:text="${#temporals.format(cita.fechaHora, 'dd/MM/yyyy HH:mm')}"></td>
+                    <td th:text="${cita.sede.nombre}"></td>
+                    <td>
+                        <span th:text="${cita.mascota.nombre}"></span>
+                        <br><small th:text="|${cita.mascota.especie.etiqueta} · ${cita.mascota.raza}|"></small>
+                    </td>
+                    <td th:text="${cita.cliente.nombre}"></td>
+                    <td th:text="${cita.servicio.etiqueta}"></td>
+                    <td th:text="${cita.estado.etiqueta}"></td>
+                    <td>
+                        <span th:if="${cita.estado.name() == 'CANCELADA'}">Cancelada</span>
+                        <form th:unless="${cita.estado.name() == 'CANCELADA'}"
+                              class="acciones-cita acciones-cliente acciones-doctor"
+                              th:action="@{/doctor/citas/{id}/atencion(id=${cita.id})}" method="post">
+                            <input type="hidden" name="desde" th:value="${desde}">
+                            <input type="hidden" name="hasta" th:value="${hasta}">
+                            <input type="hidden" name="estado" th:value="${estadoFiltro}">
+
+                            <th:block th:if="${cita.activa and cita.fechaHora.isAfter(#temporals.createNow())}">
+                                <small class="observacion-atencion">Podrás registrar la atención desde la hora de la cita.</small>
+                            </th:block>
+                            <th:block th:unless="${cita.activa and cita.fechaHora.isAfter(#temporals.createNow())}">
+                                <textarea class="observacion-atencion" name="observacion" rows="3" maxlength="1000"
+                                          placeholder="Observación de la atención"
+                                          aria-label="Observación de la atención"
+                                          th:text="${cita.observacion}"></textarea>
+                                <th:block th:if="${cita.activa}">
+                                    <button type="submit" name="accion" value="FINALIZAR"
+                                            class="accion accion-atendido">Finalizar</button>
+                                    <button type="submit" name="accion" value="NO_ASISTIO"
+                                            class="accion accion-noasistio">No asistió</button>
+                                </th:block>
+                                <button th:unless="${cita.activa}" type="submit" name="accion" value="OBSERVACION"
+                                        class="accion outline">Guardar observación</button>
+                            </th:block>
+                        </form>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+</div>
+</body>
+</html>

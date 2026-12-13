@@ -13,6 +13,8 @@
                 <p th:text="${notificacion.mensaje}"></p>
             </article>
         </section>
+        <p class="form-message form-message-error" role="alert"
+           th:if="${mensajeError}" th:text="${mensajeError}"></p>
         <p><a role="button" th:href="@{/citas/crear}">Agendar cita</a></p>
         <p th:if="${#lists.isEmpty(citas)}">Todavía no tienes citas.</p>
         <table th:unless="${#lists.isEmpty(citas)}">
@@ -23,6 +25,7 @@
                 <th>Sede</th>
                 <th>Servicio</th>
                 <th>Estado</th>
+                <th>Acciones</th>
             </tr>
             </thead>
             <tbody>
@@ -30,7 +33,12 @@
                 <td th:text="${#temporals.format(cita.fechaHora, 'dd/MM/yyyy HH:mm')}"></td>
                 <td th:text="${cita.mascota.nombre + ' - ' + cita.mascota.raza}"></td>
                 <td th:text="${cita.sede.nombre}"></td>
-                <td th:text="${cita.servicio.etiqueta}"></td>
+                <td>
+                    <span th:text="${cita.servicio.etiqueta}"></span>
+                    <th:block th:if="${cita.doctor != null or cita.activa}">
+                        <br><small th:text="${cita.doctor != null} ? |Doctor: ${cita.doctor.nombre}| : 'Doctor por asignar'"></small>
+                    </th:block>
+                </td>
                 <td>
                     <span th:text="${cita.estado.etiqueta}"></span>
                     <th:block th:if="${cita.reprogramada}">
@@ -38,10 +46,34 @@
                         <br><small th:text="|Motivo: ${cita.motivoReprogramacion}|"></small>
                     </th:block>
                 </td>
+                <td>
+                    <div class="acciones-cita acciones-cliente" th:if="${cita.modificable(#temporals.createNow())}">
+                        <!-- El campo, el selector y el botón de reprogramar se asocian a este formulario con el atributo form -->
+                        <form class="form-oculto" th:id="|reprogramar-${cita.id}|"
+                              th:action="@{/citas/mis-citas/{id}/reprogramar(id=${cita.id})}" method="post"></form>
+                        <input class="acciones-fecha fecha-reprogramar" type="date" aria-label="Nueva fecha"
+                               th:attr="min=${#temporals.format(#temporals.createToday(), 'yyyy-MM-dd')},data-cita=${cita.id},data-sede=${cita.sede.id}">
+                        <select class="acciones-fecha" name="nuevaFechaHora" required
+                                th:id="|horario-${cita.id}|" aria-label="Nuevo horario disponible"
+                                th:attr="form=|reprogramar-${cita.id}|,data-url=@{/citas/horarios}">
+                            <option value="">Elige primero la fecha</option>
+                        </select>
+                        <input class="acciones-fecha" type="text" name="motivo" maxlength="500"
+                               placeholder="Motivo (opcional)" aria-label="Motivo de la reprogramación"
+                               th:attr="form=|reprogramar-${cita.id}|">
+                        <button type="submit" class="accion accion-reprogramar"
+                                th:attr="form=|reprogramar-${cita.id}|">Reprogramar</button>
+                        <form th:action="@{/citas/mis-citas/{id}/cancelar(id=${cita.id})}" method="post"
+                              onsubmit="return confirm('¿Seguro que quieres cancelar esta cita?')">
+                            <button type="submit" class="accion accion-cancelar">Cancelar</button>
+                        </form>
+                    </div>
+                </td>
             </tr>
             </tbody>
         </table>
     </section>
+    <script th:src="@{/js/reprogramar.js}"></script>
 </div>
 </body>
 </html>

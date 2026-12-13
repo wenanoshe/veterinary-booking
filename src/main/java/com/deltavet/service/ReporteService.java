@@ -61,7 +61,7 @@ public class ReporteService {
     /** CSV for spreadsheet programs: semicolon separated, with a BOM so accents are read as UTF-8. */
     public String csv(List<Cita> citas) {
         StringBuilder csv = new StringBuilder("\uFEFF");
-        fila(csv, "Fecha y hora", "Sede", "Cliente", "DNI", "Teléfono", "Mascota", "Servicio", "Estado");
+        fila(csv, "Fecha y hora", "Sede", "Cliente", "DNI", "Teléfono", "Mascota", "Servicio", "Estado", "Doctor");
         for (Cita cita : citas) {
             fila(
                     csv,
@@ -72,7 +72,8 @@ public class ReporteService {
                     cita.getCliente().getTelefono(),
                     cita.getMascota().getNombre(),
                     cita.getServicio().getEtiqueta(),
-                    cita.getEstado().getEtiqueta());
+                    cita.getEstado().getEtiqueta(),
+                    cita.getDoctor() == null ? "Sin asignar" : cita.getDoctor().getNombre());
         }
         return csv.toString();
     }
@@ -82,6 +83,13 @@ public class ReporteService {
             List<Predicate> predicates = new ArrayList<>();
             if (filtro.getSedeId() != null) {
                 predicates.add(builder.equal(cita.get("sede").get("id"), filtro.getSedeId()));
+            }
+            if (filtro.getDoctorId() != null) {
+                if (filtro.getDoctorId() == 0L) {
+                    predicates.add(builder.isNull(cita.get("doctor")));
+                } else {
+                    predicates.add(builder.equal(cita.get("doctor").get("id"), filtro.getDoctorId()));
+                }
             }
             if (filtro.getDesde() != null) {
                 predicates.add(builder.greaterThanOrEqualTo(

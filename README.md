@@ -29,6 +29,9 @@ La aplicación inicia en <http://localhost:8080>.
 | `/citas/crear` | Formulario autenticado para agendar una cita |
 | `/citas/mis-citas` | Citas del cliente autenticado |
 | `/citas/` | Vista vacía temporal de recepción |
+| `/disponibilidad` | Publicar y revisar los horarios disponibles (recepción) |
+| `/doctores` | Crear y administrar doctores (recepción) |
+| `/doctor/citas` | Agenda del doctor: sus citas, estado y observación |
 | `/reportes` | Reporte de citas con filtros y descarga CSV (recepción) |
 | `/h2-console` | Consola web de H2 |
 
@@ -92,11 +95,77 @@ pierden al detenerla.
 
 Recepción puede consultar las citas por sede, periodo (ambos días incluidos),
 estado y servicio, ver los totales y descargar el resultado en CSV (separado
-por `;`). La descarga solo se ofrece cuando hay resultados. El rol de doctor
-todavía no existe, así que no tiene acceso. Como aún no hay forma de cambiar el
-estado de una cita, todas se crean como `Pendiente`.
+por `;`). La descarga solo se ofrece cuando hay resultados. También se filtra
+por doctor (o por citas "Sin asignar"), la tabla muestra el doctor de cada cita y
+el CSV incluye esa columna. El doctor no tiene acceso a Reportes.
+
+## Disponibilidad de citas
+
+Las citas solo se pueden agendar en horarios que recepción publicó antes, tanto
+para clientes como para recepción. En `/disponibilidad`, recepción publica
+horarios de **un día** o de **una semana o rango** (hasta 31 días, con los días
+de la semana que elija), indicando sede, hora de inicio y fin y la duración fija
+de cada turno (15, 20, 30, 45 o 60 minutos). Repetir una carga no duplica
+horarios, y los horarios pasados se omiten. Desde la misma pantalla se pueden
+revisar los 7 días siguientes, marcados como libres u ocupados, y quitar los
+libres.
+
+Un horario está libre mientras no exista una cita activa en esa sede y hora, así
+que cancelar una cita lo libera sola. El formulario de agendar pide sede y fecha
+y muestra solo los horarios libres; el servidor vuelve a comprobarlo al guardar.
+Al reprogramar, la nueva fecha también debe ser un horario publicado y libre de
+la misma sede.
+
+Al arrancar no hay horarios publicados, así que nadie puede agendar hasta que
+recepción los cargue. Para demos locales, poner
+`deltavet.disponibilidad.datos-ejemplo=true` en `application.properties`
+publica los próximos 14 días (lunes a viernes, de 8:00 a 17:00, cada 30
+minutos) en todas las sedes si la tabla está vacía.
+
+## Doctores
+
+Los doctores tienen su propia cuenta; no se registran solos. Recepción los crea
+en `/doctores` (nombre, usuario, contraseña inicial y las sedes donde atienden),
+puede cambiar sus sedes y desactivarlos. **El cliente no elige doctor:**
+recepción lo asigna desde la columna "Doctor" de Reportes, y el cliente ve el
+nombre en "Mis citas" y recibe un aviso al asignarlo.
+
+Reglas de la asignación: la cita debe estar pendiente o reprogramada, el doctor
+activo y con esa sede, y sin otra cita a la misma hora (aunque sea en otra
+sede). Al reprogramar se conserva el doctor si está libre a la nueva hora; si no,
+la cita queda sin doctor. Desactivar un doctor o quitarle una sede deja sin
+doctor sus citas próximas, y un doctor desactivado no puede iniciar sesión. Si
+una cita tiene doctor, recepción ya no puede marcarla como atendida.
+
+Al iniciar sesión el doctor entra en **Mi agenda** (`/doctor/citas`): ve solo sus
+citas, por defecto desde hoy y con filtros de fecha y estado. Desde la hora de la
+cita puede marcarla como **Finalizada** (la observación es obligatoria) o como
+**Sin asistencia** (observación opcional), y después puede editar la
+observación. El cliente no ve la observación. Hoy hay una cita por horario y
+sede: el doctor es un dato de la cita, no amplía la capacidad.
+
+Las cuentas de doctor nuevas usan la contraseña que fija recepción, porque
+todavía no existe cambiar contraseña. Para demos locales, poner
+`deltavet.doctor-prueba.habilitado=true` crea al doctor **usuario `987654321`**,
+contraseña **`prueba123`**, en todas las sedes. Es una contraseña pública: nunca
+habilitarlo fuera de pruebas locales.
+
+## Usuario de prueba
+
+Para probar como cliente sin registrarse cada vez (H2 se vacía al reiniciar),
+poner `deltavet.usuario-prueba.habilitado=true` en `application.properties`, o
+arrancar con `./mvnw spring-boot:run -Dspring-boot.run.arguments=--deltavet.usuario-prueba.habilitado=true`.
+Se crea el cliente **DNI `123456789`**, contraseña **`prueba123`**, sin mascotas ni
+citas. La contraseña es pública: nunca habilitarlo fuera de pruebas locales.
 
 ## Reprogramación de citas
+
+El cliente puede **cancelar** o **reprogramar** sus propias citas desde "Mis
+citas", mientras estén pendientes o reprogramadas y todavía no hayan pasado. Al
+reprogramar elige una fecha y luego uno de los horarios libres de la sede de esa
+cita; el motivo es opcional (si lo deja vacío se guarda "Reprogramada por el
+cliente"). Cancelar pide confirmación y libera el horario. Un cliente no puede
+tocar citas ajenas, y no se le avisa de sus propios cambios.
 
 Al reprogramar una cita, recepción debe escribir un motivo (hasta 500
 caracteres) y la nueva fecha debe ser futura. La cita pasa al estado
@@ -129,7 +198,7 @@ y `config/spotbugs/exclude.xml`. No hay workflow de CI configurado actualmente.
 ```text
 src/main/java/com/deltavet/
   DeltaApplication.java
-  config/                     Seguridad y carga de las sedes de ejemplo
+  config/                     Seguridad y carga de sedes y horarios de ejemplo
   controller/                 Controladores MVC de inicio y citas
   model/                      Cliente, Mascota, Sede, Cita, cuenta y roles
   repository/                 Repositorios Spring Data JPA
@@ -144,6 +213,10 @@ src/test/java/com/deltavet/
   SedeTests.java              Pruebas de selección de sede
   ReporteTests.java           Pruebas de reportes
   ReprogramacionTests.java    Pruebas de reprogramación y avisos
+  DisponibilidadTests.java    Pruebas de horarios disponibles
+  DoctorTests.java            Pruebas del rol de doctor
+  UsuarioPruebaTests.java     Pruebas del usuario de prueba
+  MisCitasAccionesTests.java  Pruebas de cancelar y reprogramar del cliente
 ```
 
 ## Tecnologías

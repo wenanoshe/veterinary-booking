@@ -5,21 +5,23 @@ import com.deltavet.model.Cita;
 import com.deltavet.model.Cliente;
 import com.deltavet.model.Especie;
 import com.deltavet.model.EstadoCita;
+import com.deltavet.model.HorarioDisponible;
 import com.deltavet.model.Mascota;
-import com.deltavet.model.Notificacion;
 import com.deltavet.model.TipoServicio;
 import com.deltavet.model.UserAccount;
 import com.deltavet.model.UserRole;
 import com.deltavet.repository.CitaRepository;
 import com.deltavet.repository.ClienteRepository;
+import com.deltavet.repository.HorarioDisponibleRepository;
 import com.deltavet.repository.MascotaRepository;
-import com.deltavet.repository.NotificacionRepository;
 import com.deltavet.repository.SedeRepository;
 import com.deltavet.repository.UserAccountRepository;
+import com.deltavet.service.CitaService;
 import com.deltavet.service.RegistrationService;
 import jakarta.validation.Valid;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
+import java.util.List;
 import java.util.Objects;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -39,15 +41,14 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 @Controller
 @RequestMapping("/citas")
 public class CitaController {
-    private static final int MOTIVO_MAXIMO = 500;
-    private static final DateTimeFormatter FECHA_HORA = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
 
     private final CitaRepository citaRepository;
     private final ClienteRepository clienteRepository;
     private final MascotaRepository mascotaRepository;
     private final UserAccountRepository userAccountRepository;
     private final SedeRepository sedeRepository;
-    private final NotificacionRepository notificacionRepository;
+    private final CitaService citaService;
+    private final HorarioDisponibleRepository horarioRepository;
 
     public CitaController(
             CitaRepository citaRepository,
@@ -55,8 +56,10 @@ public class CitaController {
             MascotaRepository mascotaRepository,
             UserAccountRepository userAccountRepository,
             SedeRepository sedeRepository,
-            NotificacionRepository notificacionRepository) {
-        this.notificacionRepository = notificacionRepository;
+            CitaService citaService,
+            HorarioDisponibleRepository horarioRepository) {
+        this.horarioRepository = horarioRepository;
+        this.citaService = citaService;
         this.sedeRepository = sedeRepository;
         this.citaRepository = citaRepository;
         this.clienteRepository = clienteRepository;
@@ -91,11 +94,8 @@ public class CitaController {
         }
 
         Mascota pet = resolvePet(form, client, result);
-        if (!result.hasErrors()
-                && citaRepository.existsByFechaHoraAndSedeAndEstadoNot(
-                        form.getAppointmentDateTime(), form.getSede(), EstadoCita.CANCELADA)) {
-            result.rejectValue(
-                    "appointmentDateTime", "ocupado", "Este horario ya está ocupado en la sede seleccionada.");
+        if (!result.hasErrors()) {
+            validarHorario(form, result);
         }
         if (result.hasErrors()) {
             model.addAttribute("validacionRealizada", true);
@@ -130,7 +130,6 @@ public class CitaController {
     }
 
     @PostMapping("/{id}/reprogramar")
-    @Transactional
     public String reprogramar(
             @PathVariable("id") Long id,
             @RequestParam("nuevaFechaHora") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME)
@@ -138,46 +137,20 @@ public class CitaController {
             @RequestParam(name = "motivo", required = false) String motivo,
             @RequestParam(name = "origen", required = false) String origen,
             RedirectAttributes redirectAttributes) {
+        CitaService.Resultado resultado = citaService.reprogramar(id, null, nuevaFechaHora, motivo);
+        redirectAttributes.addFlashAttribute(resultado.exito() ? "mensajeExito" : "mensajeError", resultado.mensaje());
+        return destino(origen);
+    }
 
-        String destino = "reportes".equals(origen) ? "redirect:/reportes" : "redirect:/citas/lista";
-
-        Cita cita = citaRepository.findById(id).orElse(null);
-        if (cita == null) {
-            redirectAttributes.addFlashAttribute("mensajeError", "No se encontró la cita.");
-            return destino;
-        }
-
-        if (nuevaFechaHora == null || !nuevaFechaHora.isAfter(LocalDateTime.now())) {
-            redirectAttributes.addFlashAttribute("mensajeError", "Debes indicar una fecha y hora futura.");
-            return destino;
-        }
-
-        String motivoLimpio = motivo == null ? "" : motivo.trim();
-        if (motivoLimpio.isEmpty()) {
-            redirectAttributes.addFlashAttribute("mensajeError", "Indica el motivo de la reprogramación.");
-            return destino;
-        }
-        if (motivoLimpio.length() > MOTIVO_MAXIMO) {
-            redirectAttributes.addFlashAttribute(
-                    "mensajeError", "El motivo no puede superar " + MOTIVO_MAXIMO + " caracteres.");
-            return destino;
-        }
-
-        LocalDateTime anterior = cita.getFechaHora();
-        cita.reprogramar(nuevaFechaHora, motivoLimpio);
-        citaRepository.save(cita);
-        notificacionRepository.save(new Notificacion(
-                cita.getCliente(),
-                "Tu cita de %s para %s en %s se reprogramó del %s al %s. Motivo: %s"
-                        .formatted(
-                                cita.getServicio().getEtiqueta(),
-                                cita.getMascota().getNombre(),
-                                cita.getSede().getNombre(),
-                                FECHA_HORA.format(anterior),
-                                FECHA_HORA.format(nuevaFechaHora),
-                                motivoLimpio)));
-        redirectAttributes.addFlashAttribute("mensajeExito", "Cita reprogramada correctamente.");
-        return destino;
+    @PostMapping("/{id}/doctor")
+    public String asignarDoctor(
+            @PathVariable("id") Long id,
+            @RequestParam(name = "doctorId", required = false) Long doctorId,
+            @RequestParam(name = "origen", required = false) String origen,
+            RedirectAttributes redirectAttributes) {
+        CitaService.Resultado resultado = citaService.asignarDoctor(id, doctorId);
+        redirectAttributes.addFlashAttribute(resultado.exito() ? "mensajeExito" : "mensajeError", resultado.mensaje());
+        return destino(origen);
     }
 
     @PostMapping("/{id}/cancelar")
@@ -185,19 +158,13 @@ public class CitaController {
             @PathVariable("id") Long id,
             @RequestParam(name = "origen", required = false) String origen,
             RedirectAttributes redirectAttributes) {
+        CitaService.Resultado resultado = citaService.cancelar(id, null);
+        redirectAttributes.addFlashAttribute(resultado.exito() ? "mensajeExito" : "mensajeError", resultado.mensaje());
+        return destino(origen);
+    }
 
-        String destino = "reportes".equals(origen) ? "redirect:/reportes" : "redirect:/citas/lista";
-
-        Cita cita = citaRepository.findById(id).orElse(null);
-        if (cita == null) {
-            redirectAttributes.addFlashAttribute("mensajeError", "No se encontró la cita.");
-            return destino;
-        }
-
-        cita.setEstado(EstadoCita.CANCELADA);
-        citaRepository.save(cita);
-        redirectAttributes.addFlashAttribute("mensajeExito", "Cita cancelada correctamente.");
-        return destino;
+    private static String destino(String origen) {
+        return "reportes".equals(origen) ? "redirect:/reportes" : "redirect:/citas/lista";
     }
 
     private Cliente resolveReceptionistClient(CitaForm form, BindingResult result) {
@@ -244,6 +211,12 @@ public class CitaController {
             return destino;
         }
 
+        if (cita.getDoctor() != null) {
+            redirectAttributes.addFlashAttribute(
+                    "mensajeError", "Esta cita tiene doctor asignado: la atiende el doctor.");
+            return destino;
+        }
+
         cita.setEstado(EstadoCita.FINALIZADA); // Ajusta al nombre exacto en tu enum EstadoCita
         citaRepository.save(cita);
         redirectAttributes.addFlashAttribute("mensajeExito", "Cita marcada como atendida.");
@@ -285,12 +258,52 @@ public class CitaController {
         return pet;
     }
 
+    /** Only a published, still free time of the chosen branch can be booked; the row lock serialises bookings. */
+    private void validarHorario(CitaForm form, BindingResult result) {
+        if (horarioRepository
+                .bloquear(form.getSede().getId(), form.getAppointmentDateTime())
+                .isEmpty()) {
+            result.rejectValue(
+                    "appointmentDateTime", "noDisponible", "Elige uno de los horarios disponibles de la sede.");
+        } else if (citaRepository.existsByFechaHoraAndSedeAndEstadoNot(
+                form.getAppointmentDateTime(), form.getSede(), EstadoCita.CANCELADA)) {
+            result.rejectValue(
+                    "appointmentDateTime", "ocupado", "Este horario ya está ocupado en la sede seleccionada.");
+        }
+    }
+
+    @GetMapping("/horarios")
+    public String horarios(
+            @RequestParam("sedeId") Long sedeId,
+            @RequestParam("fecha") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fecha,
+            Model model) {
+        model.addAttribute("horarios", horariosLibres(sedeId, fecha));
+        return "citas/horarios :: opciones";
+    }
+
+    private List<HorarioDisponible> horariosLibres(Long sedeId, LocalDate fecha) {
+        return horarioRepository.libres(
+                sedeId,
+                fecha.atStartOfDay(),
+                fecha.plusDays(1).atStartOfDay(),
+                LocalDateTime.now(),
+                EstadoCita.CANCELADA);
+    }
+
     private void prepareForm(CitaForm form, UserDetails user, Model model) {
         boolean receptionist = isReceptionist(user);
         model.addAttribute("esRecepcionista", receptionist);
         model.addAttribute("sedes", sedeRepository.findAll());
         model.addAttribute("servicios", TipoServicio.values());
         model.addAttribute("especies", Especie.values());
+        LocalDate fechaCita = form.getAppointmentDateTime() == null
+                ? null
+                : form.getAppointmentDateTime().toLocalDate();
+        model.addAttribute("fechaCita", fechaCita);
+        model.addAttribute("seleccionado", form.getAppointmentDateTime());
+        if (form.getSede() != null && fechaCita != null) {
+            model.addAttribute("horarios", horariosLibres(form.getSede().getId(), fechaCita));
+        }
         if (receptionist) {
             model.addAttribute("clientes", clienteRepository.findAllByOrderByNombreAsc());
             model.addAttribute("mascotas", mascotaRepository.findAll());

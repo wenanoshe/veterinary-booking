@@ -22,11 +22,14 @@
         </ul>
         <ul>
             <li><a th:href="@{/}">Inicio</a></li>
-            <li><a class="nav-cta" role="button" th:href="@{/citas/crear}">Agendar cita</a></li>
+            <li th:if="${userRole != 'DOCTOR'}"><a class="nav-cta" role="button" th:href="@{/citas/crear}">Agendar cita</a></li>
+            <li th:if="${userRole == 'DOCTOR'}"><a th:href="@{/doctor/citas}">Mi agenda</a></li>
             <li th:if="${userRole == 'CLIENTE'}"><a th:href="@{/citas/mis-citas}">Mis citas
                 <span class="badge-notificacion" th:if="${notificacionesPendientes != null and notificacionesPendientes > 0}"
                       th:text="${notificacionesPendientes}"
                       th:title="|${notificacionesPendientes} notificaciones pendientes|"></span></a></li>
+            <li th:if="${userRole == 'RECEPCIONISTA'}"><a th:href="@{/disponibilidad}">Disponibilidad</a></li>
+            <li th:if="${userRole == 'RECEPCIONISTA'}"><a th:href="@{/doctores}">Doctores</a></li>
             <li th:if="${userRole == 'RECEPCIONISTA'}"><a th:href="@{/reportes}">Reportes</a></li>
             <li th:if="${userRole == ''}"><a th:href="@{/acceso}">Acceso</a></li>
             <li th:if="${userRole == ''}"><a th:href="@{/registro}">Registro</a></li>

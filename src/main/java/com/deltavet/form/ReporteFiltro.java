@@ -9,6 +9,9 @@ import org.springframework.format.annotation.DateTimeFormat;
 public class ReporteFiltro {
     private Long sedeId;
 
+    /** A doctor id, or 0 to list the appointments that have no doctor yet. */
+    private Long doctorId;
+
     @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
     private LocalDate desde;
 
@@ -24,6 +27,14 @@ public class ReporteFiltro {
 
     public void setSedeId(Long sedeId) {
         this.sedeId = sedeId;
+    }
+
+    public Long getDoctorId() {
+        return doctorId;
+    }
+
+    public void setDoctorId(Long doctorId) {
+        this.doctorId = doctorId;
     }
 
     public LocalDate getDesde() {

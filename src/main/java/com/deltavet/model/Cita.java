@@ -11,7 +11,6 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.validation.Valid;
-import jakarta.validation.constraints.Future;
 import jakarta.validation.constraints.NotNull;
 import java.time.LocalDateTime;
 import org.springframework.format.annotation.DateTimeFormat;
@@ -43,13 +42,21 @@ public class Cita {
     @Enumerated(EnumType.STRING)
     private TipoServicio servicio;
 
+    // Not @Future here: the date is checked when booking, and Hibernate would also reject the update
+    // that marks an appointment attended or missed once its time has passed.
     @NotNull
-    @Future
     @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME)
     private LocalDateTime fechaHora;
 
     @Enumerated(EnumType.STRING)
     private EstadoCita estado = EstadoCita.PENDIENTE;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "doctor_id")
+    private Doctor doctor;
+
+    @Column(length = 1000)
+    private String observacion;
 
     /** Date and time before the last reschedule; null while the appointment was never moved. */
     private LocalDateTime fechaHoraAnterior;
@@ -63,6 +70,32 @@ public class Cita {
         this.fechaHora = nuevaFechaHora;
         this.motivoReprogramacion = motivo;
         this.estado = EstadoCita.REPROGRAMADA;
+    }
+
+    /** True while the appointment can still be cancelled or moved by its client: active and not yet started. */
+    public boolean modificable(LocalDateTime ahora) {
+        return (estado == EstadoCita.PENDIENTE || estado == EstadoCita.REPROGRAMADA) && fechaHora.isAfter(ahora);
+    }
+
+    public Doctor getDoctor() {
+        return doctor;
+    }
+
+    public void setDoctor(Doctor doctor) {
+        this.doctor = doctor;
+    }
+
+    public String getObservacion() {
+        return observacion;
+    }
+
+    public void setObservacion(String observacion) {
+        this.observacion = observacion;
+    }
+
+    /** Pending or rescheduled: the appointment has not been attended, missed or cancelled yet. */
+    public boolean isActiva() {
+        return estado == EstadoCita.PENDIENTE || estado == EstadoCita.REPROGRAMADA;
     }
 
     public boolean isReprogramada() {

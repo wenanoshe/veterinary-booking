@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout('Doctores', ~{::.page})}">
+<body>
+<div class="page">
+    <section class="container">
+        <h1>Doctores</h1>
+        <p>Crea las cuentas de los doctores y elige en qué sedes atienden. Los clientes no eligen doctor: lo asignas tú desde Reportes.</p>
+
+        <p class="form-message form-message-success" role="status"
+           th:if="${mensajeExito}" th:text="${mensajeExito}"></p>
+        <p class="form-message form-message-error" role="alert"
+           th:if="${mensajeError}" th:text="${mensajeError}"></p>
+
+        <h2>Nuevo doctor</h2>
+        <form th:action="@{/doctores}" th:object="${doctor}" method="post">
+            <label for="nombre">Nombre</label>
+            <input th:field="*{nombre}" id="nombre" autocomplete="off"
+                   th:attr="aria-invalid=${validacionRealizada != null ? #fields.hasErrors('nombre') : null}">
+            <small class="field-error" th:errors="*{nombre}"></small>
+
+            <div class="grid">
+                <label>Usuario (documento)
+                    <input th:field="*{usuario}" autocomplete="off"
+                           th:attr="aria-invalid=${validacionRealizada != null ? #fields.hasErrors('usuario') : null}">
+                    <small class="field-error" th:errors="*{usuario}"></small>
+                </label>
+                <label>Contraseña inicial (mínimo 8 caracteres)
+                    <input th:field="*{password}" type="password" autocomplete="new-password"
+                           th:attr="aria-invalid=${validacionRealizada != null ? #fields.hasErrors('password') : null}">
+                    <small class="field-error" th:errors="*{password}"></small>
+                </label>
+            </div>
+
+            <fieldset>
+                <legend>Sedes donde atiende</legend>
+                <label th:each="s : ${sedes}">
+                    <input type="checkbox" name="sedes" th:value="${s.id}" th:checked="${doctor.sedes.contains(s)}">
+                    <span th:text="${s.nombre}"></span>
+                </label>
+                <small class="field-error" th:errors="*{sedes}"></small>
+            </fieldset>
+
+            <button type="submit">Crear doctor</button>
+        </form>
+
+        <h2>Doctores registrados</h2>
+        <p th:if="${#lists.isEmpty(doctores)}">Todavía no hay doctores.</p>
+        <div class="overflow-auto" th:unless="${#lists.isEmpty(doctores)}">
+            <table>
+                <thead>
+                <tr>
+                    <th>Doctor</th>
+                    <th>Estado</th>
+                    <th>Sedes</th>
+                    <th>Acciones</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="d : ${doctores}">
+                    <td th:text="${d.nombre}"></td>
+                    <td th:text="${d.activo} ? 'Activo' : 'Inactivo'"></td>
+                    <td>
+                        <form th:action="@{/doctores/{id}/sedes(id=${d.id})}" method="post" class="sedes-doctor">
+                            <label th:each="s : ${sedes}">
+                                <input type="checkbox" name="sedes" th:value="${s.id}" th:checked="${d.atiendeEn(s)}">
+                                <span th:text="${s.nombre}"></span>
+                            </label>
+                            <button type="submit" class="outline secondary">Guardar sedes</button>
+                        </form>
+                    </td>
+                    <td>
+                        <form th:action="@{/doctores/{id}/activo(id=${d.id})}" method="post" class="form-inline">
+                            <input type="hidden" name="activo" th:value="${!d.activo}">
+                            <button type="submit" th:classappend="${d.activo} ? 'outline secondary' : ''"
+                                    th:text="${d.activo} ? 'Desactivar' : 'Activar'"></button>
+                        </form>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+</div>
+</body>
+</html>

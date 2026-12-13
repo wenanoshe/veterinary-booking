@@ -18,19 +18,27 @@ public class SecurityConfiguration {
         http.authorizeHttpRequests(authorize -> authorize
                 .requestMatchers("/", "/registro", "/acceso", "/error")
                 .permitAll()
-                .requestMatchers("/css/**", "/img/**")
+                .requestMatchers("/css/**", "/img/**", "/js/**")
                 .permitAll()
                 .requestMatchers("/h2-console/**")
                 .permitAll()
                 .requestMatchers("/citas/")
                 .hasAuthority(UserRole.RECEPCIONISTA.authority())
-                .requestMatchers("/citas/*/reprogramar", "/citas/*/cancelar", "/citas/*/atendido")
+                .requestMatchers("/citas/*/reprogramar", "/citas/*/cancelar", "/citas/*/atendido", "/citas/*/doctor")
                 .hasAuthority(UserRole.RECEPCIONISTA.authority())
+                .requestMatchers("/doctores", "/doctores/**")
+                .hasAuthority(UserRole.RECEPCIONISTA.authority())
+                .requestMatchers("/doctor/**")
+                .hasAuthority(UserRole.DOCTOR.authority())
+                .requestMatchers("/disponibilidad", "/disponibilidad/**")
+                .hasAuthority(UserRole.RECEPCIONISTA.authority())
+                .requestMatchers("/citas/horarios")
+                .hasAnyAuthority(UserRole.CLIENTE.authority(), UserRole.RECEPCIONISTA.authority())
                 .requestMatchers("/reportes", "/reportes/**")
                 .hasAuthority(UserRole.RECEPCIONISTA.authority())
                 .requestMatchers("/citas/crear", "/citas")
                 .hasAnyAuthority(UserRole.CLIENTE.authority(), UserRole.RECEPCIONISTA.authority())
-                .requestMatchers("/citas/mis-citas")
+                .requestMatchers("/citas/mis-citas", "/citas/mis-citas/*/reprogramar", "/citas/mis-citas/*/cancelar")
                 .hasAuthority(UserRole.CLIENTE.authority())
                 .anyRequest()
                 .denyAll());
@@ -56,8 +64,12 @@ public class SecurityConfiguration {
         return (request, response, authentication) -> {
             boolean receptionist = authentication.getAuthorities().stream()
                     .anyMatch(authority -> UserRole.RECEPCIONISTA.authority().equals(authority.getAuthority()));
+            boolean doctor = authentication.getAuthorities().stream()
+                    .anyMatch(authority -> UserRole.DOCTOR.authority().equals(authority.getAuthority()));
             if (receptionist) {
                 response.sendRedirect("/reportes");
+            } else if (doctor) {
+                response.sendRedirect("/doctor/citas");
             } else {
                 response.sendRedirect("/citas/mis-citas");
             }

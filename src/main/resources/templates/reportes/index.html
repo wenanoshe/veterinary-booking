@@ -6,38 +6,62 @@
     <section class="container">
         <h1>Reporte de citas</h1>
 
-        <form th:action="@{/reportes}" th:object="${filtro}" method="get">
-            <div class="grid">
-                <label>Sede
-                    <select th:field="*{sedeId}">
-                        <option value="">Todas</option>
-                        <option th:each="sede : ${sedes}" th:value="${sede.id}" th:text="${sede.nombre}"></option>
-                    </select>
-                </label>
-                <label>Estado
-                    <select th:field="*{estado}">
-                        <option value="">Todos</option>
-                        <option th:each="e : ${estados}" th:value="${e}" th:text="${e.etiqueta}"></option>
-                    </select>
-                </label>
-                <label>Servicio
-                    <select th:field="*{servicio}">
-                        <option value="">Todos</option>
-                        <option th:each="s : ${servicios}" th:value="${s}" th:text="${s.etiqueta}"></option>
-                    </select>
-                </label>
-            </div>
-            <div class="grid">
-                <label>Desde
-                    <input th:field="*{desde}" type="date">
-                </label>
-                <label>Hasta
-                    <input th:field="*{hasta}" type="date">
-                </label>
-            </div>
-            <button type="submit">Consultar</button>
-            <a th:href="@{/reportes}">Limpiar filtros</a>
-        </form>
+        <details class="filtros-reporte" th:open="${mensajeError != null}"
+                 th:with="activos=${(filtro.sedeId != null ? 1 : 0) + (filtro.desde != null ? 1 : 0) + (filtro.hasta != null ? 1 : 0) + (filtro.estado != null ? 1 : 0) + (filtro.servicio != null ? 1 : 0) + (filtro.doctorId != null ? 1 : 0)}">
+            <summary role="button" class="outline secondary">
+                Filtros
+                <span class="badge-filtros" th:if="${activos > 0}" th:text="${activos}"></span>
+            </summary>
+            <form th:action="@{/reportes}" th:object="${filtro}" method="get">
+                <div class="grid">
+                    <label>Sede
+                        <select th:field="*{sedeId}">
+                            <option value="">Todas</option>
+                            <option th:each="sede : ${sedes}" th:value="${sede.id}" th:text="${sede.nombre}"></option>
+                        </select>
+                    </label>
+                    <label>Estado
+                        <select th:field="*{estado}">
+                            <option value="">Todos</option>
+                            <option th:each="e : ${estados}" th:value="${e}" th:text="${e.etiqueta}"></option>
+                        </select>
+                    </label>
+                    <label>Doctor
+                        <select th:field="*{doctorId}">
+                            <option value="">Todos</option>
+                            <option value="0">Sin asignar</option>
+                            <option th:each="d : ${doctores}" th:value="${d.id}" th:text="${d.nombre}"></option>
+                        </select>
+                    </label>
+                    <label>Servicio
+                        <select th:field="*{servicio}">
+                            <option value="">Todos</option>
+                            <option th:each="s : ${servicios}" th:value="${s}" th:text="${s.etiqueta}"></option>
+                        </select>
+                    </label>
+                </div>
+                <div class="grid">
+                    <label>Desde
+                        <input th:field="*{desde}" type="date">
+                    </label>
+                    <label>Hasta
+                        <input th:field="*{hasta}" type="date">
+                    </label>
+                </div>
+                <button type="submit">Consultar</button>
+                <a th:href="@{/reportes}">Limpiar filtros</a>
+            </form>
+        </details>
+
+        <p class="filtros-activos" th:if="${filtro.sedeId != null or filtro.desde != null or filtro.hasta != null or filtro.estado != null or filtro.servicio != null or filtro.doctorId != null}">
+            <span th:if="${filtro.doctorId != null and filtro.doctorId == 0}">Doctor: Sin asignar</span>
+            <span th:each="d : ${doctores}" th:if="${filtro.doctorId != null and d.id == filtro.doctorId}" th:text="|Doctor: ${d.nombre}|"></span>
+            <span th:each="sede : ${sedes}" th:if="${sede.id == filtro.sedeId}" th:text="|Sede: ${sede.nombre}|"></span>
+            <span th:if="${filtro.estado != null}" th:text="|Estado: ${filtro.estado.etiqueta}|"></span>
+            <span th:if="${filtro.servicio != null}" th:text="|Servicio: ${filtro.servicio.etiqueta}|"></span>
+            <span th:if="${filtro.desde != null}" th:text="|Desde: ${#temporals.format(filtro.desde, 'dd/MM/yyyy')}|"></span>
+            <span th:if="${filtro.hasta != null}" th:text="|Hasta: ${#temporals.format(filtro.hasta, 'dd/MM/yyyy')}|"></span>
+        </p>
 
         <p class="form-message form-message-success" role="status"
            th:if="${mensajeExito}" th:text="${mensajeExito}"></p>
@@ -73,11 +97,11 @@
 
                 <p>
                     <a role="button"
-                       th:href="@{/reportes/descargar(sedeId=${filtro.sedeId}, desde=${filtro.desde}, hasta=${filtro.hasta}, estado=${filtro.estado}, servicio=${filtro.servicio})}">Descargar CSV</a>
+                       th:href="@{/reportes/descargar(sedeId=${filtro.sedeId}, desde=${filtro.desde}, hasta=${filtro.hasta}, estado=${filtro.estado}, servicio=${filtro.servicio}, doctorId=${filtro.doctorId})}">Descargar CSV</a>
                 </p>
 
                 <div class="overflow-auto">
-                    <table>
+                    <table class="tabla-reporte">
                         <thead>
                         <tr>
                             <th>Fecha y hora</th>
@@ -86,6 +110,7 @@
                             <th>Mascota</th>
                             <th>Servicio</th>
                             <th>Estado</th>
+                            <th>Doctor</th>
                             <th>Acciones</th>
                         </tr>
                         </thead>
@@ -98,6 +123,9 @@
                             <td th:text="${cita.servicio.etiqueta}"></td>
                             <td th:text="${cita.estado.etiqueta}"></td>
                             <td>
+                                <span class="doctor-nombre" th:text="${cita.doctor != null} ? ${cita.doctor.nombre} : 'Sin asignar'"></span>
+                            </td>
+                            <td>
                                 <!-- Solo se muestran acciones si la cita no está finalizada ni cancelada -->
                                 <th:block th:if="${cita.estado == null or (cita.estado.name() != 'FINALIZADA' and cita.estado.name() != 'CANCELADA')}">
                                     <div class="acciones-cita">
@@ -107,9 +135,15 @@
                                             <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
                                             <input type="hidden" name="origen" value="reportes">
                                         </form>
-                                        <input class="acciones-fecha" type="datetime-local" name="nuevaFechaHora"
-                                               required aria-label="Nueva fecha y hora"
-                                               th:attr="form=|reprogramar-${cita.id}|">
+                                        <!-- Solo se elige la fecha: los horarios libres de la sede de la cita se cargan al elegirla -->
+                                        <input class="acciones-fecha fecha-reprogramar" type="date"
+                                               aria-label="Nueva fecha"
+                                               th:attr="min=${#temporals.format(#temporals.createToday(), 'yyyy-MM-dd')},data-cita=${cita.id},data-sede=${cita.sede.id}">
+                                        <select class="acciones-fecha" name="nuevaFechaHora" required
+                                                th:id="|horario-${cita.id}|" aria-label="Nuevo horario disponible"
+                                                th:attr="form=|reprogramar-${cita.id}|,data-url=@{/citas/horarios}">
+                                            <option value="">Elige primero la fecha</option>
+                                        </select>
                                         <input class="acciones-fecha" type="text" name="motivo" required
                                                maxlength="500" placeholder="Motivo de la reprogramación"
                                                aria-label="Motivo de la reprogramación"
@@ -117,7 +151,9 @@
                                         <button type="submit" class="accion accion-reprogramar"
                                                 th:attr="form=|reprogramar-${cita.id}|">Reprogramar</button>
 
-                                        <form th:action="@{/citas/{id}/atendido(id=${cita.id})}" method="post">
+                                        <!-- Si hay doctor asignado, él es quien marca la atención -->
+                                        <form th:unless="${cita.doctor != null}"
+                                              th:action="@{/citas/{id}/atendido(id=${cita.id})}" method="post">
                                             <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
                                             <input type="hidden" name="origen" value="reportes">
                                             <button type="submit" class="accion accion-atendido">Atendido</button>
@@ -128,6 +164,19 @@
                                             <input type="hidden" name="origen" value="reportes">
                                             <button type="submit" class="accion accion-cancelar">Cancelar</button>
                                         </form>
+
+                                        <form class="asignar-doctor" th:if="${cita.activa}"
+                                              th:action="@{/citas/{id}/doctor(id=${cita.id})}" method="post">
+                                            <input type="hidden" name="origen" value="reportes">
+                                            <select name="doctorId" aria-label="Asignar doctor">
+                                                <option value="">Sin asignar</option>
+                                                <option th:each="d : ${doctoresPorSede[cita.sede.id]}" th:value="${d.id}"
+                                                        th:text="${d.nombre}"
+                                                        th:selected="${cita.doctor != null and cita.doctor.id == d.id}"></option>
+                                            </select>
+                                            <button type="submit" class="outline">Asignar</button>
+                                        </form>
+
                                     </div>
                                 </th:block>
 
@@ -144,6 +193,7 @@
             </th:block>
         </th:block>
     </section>
+    <script th:src="@{/js/reprogramar.js}"></script>
 </div>
 </body>
 </html>
