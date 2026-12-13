@@ -110,6 +110,10 @@
                                         <input class="acciones-fecha" type="datetime-local" name="nuevaFechaHora"
                                                required aria-label="Nueva fecha y hora"
                                                th:attr="form=|reprogramar-${cita.id}|">
+                                        <input class="acciones-fecha" type="text" name="motivo" required
+                                               maxlength="500" placeholder="Motivo de la reprogramación"
+                                               aria-label="Motivo de la reprogramación"
+                                               th:attr="form=|reprogramar-${cita.id}|">
                                         <button type="submit" class="accion accion-reprogramar"
                                                 th:attr="form=|reprogramar-${cita.id}|">Reprogramar</button>
 

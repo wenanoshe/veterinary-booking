@@ -96,6 +96,18 @@ por `;`). La descarga solo se ofrece cuando hay resultados. El rol de doctor
 todavía no existe, así que no tiene acceso. Como aún no hay forma de cambiar el
 estado de una cita, todas se crean como `Pendiente`.
 
+## Reprogramación de citas
+
+Al reprogramar una cita, recepción debe escribir un motivo (hasta 500
+caracteres) y la nueva fecha debe ser futura. La cita pasa al estado
+**Reprogramada** (un estado propio, que también se puede filtrar en reportes) y
+guarda la fecha anterior y el motivo, que "Mis citas" muestra junto a la cita.
+Una cita reprogramada sigue activa: recepción puede reprogramarla de nuevo,
+atenderla o cancelarla. El cliente recibe además una
+notificación dentro de la aplicación: aparece un contador en el menú hasta que
+abre "Mis citas", donde se muestra el aviso y se marca como leído. Solo se
+conserva la última reprogramación, y no se envían correos ni mensajes.
+
 ## Pruebas y calidad
 
 ```bash
@@ -131,6 +143,7 @@ src/test/java/com/deltavet/
   DeltaApplicationTests.java  Pruebas de contexto y flujo web
   SedeTests.java              Pruebas de selección de sede
   ReporteTests.java           Pruebas de reportes
+  ReprogramacionTests.java    Pruebas de reprogramación y avisos
 ```
 
 ## Tecnologías

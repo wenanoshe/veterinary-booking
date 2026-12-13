@@ -7,6 +7,12 @@
         <h1>Mis citas</h1>
         <p class="form-message form-message-success" role="status"
            th:if="${mensajeExito}" th:text="${mensajeExito}"></p>
+        <section th:if="${not #lists.isEmpty(notificaciones)}" aria-label="Notificaciones nuevas">
+            <article class="notificacion" role="status" th:each="notificacion : ${notificaciones}">
+                <small th:text="${#temporals.format(notificacion.creadaEn, 'dd/MM/yyyy HH:mm')}"></small>
+                <p th:text="${notificacion.mensaje}"></p>
+            </article>
+        </section>
         <p><a role="button" th:href="@{/citas/crear}">Agendar cita</a></p>
         <p th:if="${#lists.isEmpty(citas)}">Todavía no tienes citas.</p>
         <table th:unless="${#lists.isEmpty(citas)}">
@@ -25,7 +31,13 @@
                 <td th:text="${cita.mascota.nombre + ' - ' + cita.mascota.raza}"></td>
                 <td th:text="${cita.sede.nombre}"></td>
                 <td th:text="${cita.servicio.etiqueta}"></td>
-                <td th:text="${cita.estado.etiqueta}"></td>
+                <td>
+                    <span th:text="${cita.estado.etiqueta}"></span>
+                    <th:block th:if="${cita.reprogramada}">
+                        <br><small th:text="|Antes: ${#temporals.format(cita.fechaHoraAnterior, 'dd/MM/yyyy HH:mm')}|"></small>
+                        <br><small th:text="|Motivo: ${cita.motivoReprogramacion}|"></small>
+                    </th:block>
+                </td>
             </tr>
             </tbody>
         </table>
