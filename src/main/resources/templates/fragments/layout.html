@@ -27,9 +27,16 @@
             <li th:if="${userRole == ''}"><a th:href="@{/acceso}">Acceso</a></li>
             <li th:if="${userRole == ''}"><a th:href="@{/registro}">Registro</a></li>
             <li th:if="${userRole != ''}">
-                <form th:action="@{/logout}" method="post">
-                    <button type="submit">Cerrar sesión</button>
-                </form>
+                <details class="dropdown user-menu">
+                    <summary th:text="${userName}">Usuario</summary>
+                    <ul dir="rtl">
+                        <li>
+                            <form th:action="@{/logout}" method="post">
+                                <button type="submit">Cerrar sesión</button>
+                            </form>
+                        </li>
+                    </ul>
+                </details>
             </li>
         </ul>
     </nav>
