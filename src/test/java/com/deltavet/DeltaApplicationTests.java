@@ -107,7 +107,7 @@ class DeltaApplicationTests {
     void receptionistCanBookForExistingCustomerAndOpenEmptyDirectory() throws Exception {
         Cliente client = saveClient("Luis Gómez", "87654321", "555222333");
         Mascota pet = savePet(client, "Toby");
-        MockHttpSession session = login("recepcionista", "recepcionista123", "/citas/crear");
+        MockHttpSession session = login("recepcionista", "recepcionista123", "/reportes");
 
         mockMvc.perform(get("/citas/crear").session(session))
                 .andExpect(status().isOk())
@@ -156,7 +156,7 @@ class DeltaApplicationTests {
 
     @Test
     void receptionistCanCreateNewCustomerAndThatCustomerCanRegisterLater() throws Exception {
-        MockHttpSession session = login("recepcionista", "recepcionista123", "/citas/crear");
+        MockHttpSession session = login("recepcionista", "recepcionista123", "/reportes");
         mockMvc.perform(post("/citas")
                         .session(session)
                         .with(csrf())
@@ -228,7 +228,7 @@ class DeltaApplicationTests {
 
     @Test
     void sharedLoginRoutesReceptionistToReceptionArea() throws Exception {
-        MockHttpSession session = login("recepcionista", "recepcionista123", "/citas/crear");
+        MockHttpSession session = login("recepcionista", "recepcionista123", "/reportes");
         mockMvc.perform(get("/citas/crear").session(session)).andExpect(status().isOk());
         mockMvc.perform(get("/citas/").session(session))
                 .andExpect(status().isOk())

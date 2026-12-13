@@ -16,10 +16,8 @@ import com.deltavet.repository.SedeRepository;
 import com.deltavet.repository.UserAccountRepository;
 import com.deltavet.service.RegistrationService;
 import jakarta.validation.Valid;
-
 import java.time.LocalDateTime;
 import java.util.Objects;
-
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -27,7 +25,12 @@ import org.springframework.stereotype.Controller;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 @Controller
@@ -113,15 +116,15 @@ public class CitaController {
         appointment.setFechaHora(form.getAppointmentDateTime());
         citaRepository.save(appointment);
 
-
         redirectAttributes.addFlashAttribute("mensajeExito", "La cita se agendó correctamente.");
         return receptionist ? "redirect:/citas/crear" : "redirect:/citas/mis-citas";
     }
+
     @PostMapping("/{id}/reprogramar")
     public String reprogramar(
             @PathVariable("id") Long id,
-            @RequestParam("nuevaFechaHora")
-            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime nuevaFechaHora,
+            @RequestParam("nuevaFechaHora") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME)
+                    LocalDateTime nuevaFechaHora,
             @RequestParam(name = "origen", required = false) String origen,
             RedirectAttributes redirectAttributes) {
 
@@ -194,6 +197,7 @@ public class CitaController {
         }
         return null;
     }
+
     @PostMapping("/{id}/atendido")
     public String marcarAtendido(
             @PathVariable("id") Long id,
