@@ -96,6 +96,14 @@ por `;`). La descarga solo se ofrece cuando hay resultados. El rol de doctor
 todavía no existe, así que no tiene acceso. Como aún no hay forma de cambiar el
 estado de una cita, todas se crean como `Pendiente`.
 
+## Usuario de prueba
+
+Para probar como cliente sin registrarse cada vez (H2 se vacía al reiniciar),
+poner `deltavet.usuario-prueba.habilitado=true` en `application.properties`, o
+arrancar con `./mvnw spring-boot:run -Dspring-boot.run.arguments=--deltavet.usuario-prueba.habilitado=true`.
+Se crea el cliente **DNI `123456789`**, contraseña **`prueba123`**, sin mascotas ni
+citas. La contraseña es pública: nunca habilitarlo fuera de pruebas locales.
+
 ## Reprogramación de citas
 
 Al reprogramar una cita, recepción debe escribir un motivo (hasta 500
@@ -144,6 +152,7 @@ src/test/java/com/deltavet/
   SedeTests.java              Pruebas de selección de sede
   ReporteTests.java           Pruebas de reportes
   ReprogramacionTests.java    Pruebas de reprogramación y avisos
+  UsuarioPruebaTests.java     Pruebas del usuario de prueba
 ```
 
 ## Tecnologías
