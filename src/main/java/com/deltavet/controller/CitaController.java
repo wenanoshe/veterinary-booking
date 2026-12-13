@@ -142,6 +142,17 @@ public class CitaController {
         return destino(origen);
     }
 
+    @PostMapping("/{id}/doctor")
+    public String asignarDoctor(
+            @PathVariable("id") Long id,
+            @RequestParam(name = "doctorId", required = false) Long doctorId,
+            @RequestParam(name = "origen", required = false) String origen,
+            RedirectAttributes redirectAttributes) {
+        CitaService.Resultado resultado = citaService.asignarDoctor(id, doctorId);
+        redirectAttributes.addFlashAttribute(resultado.exito() ? "mensajeExito" : "mensajeError", resultado.mensaje());
+        return destino(origen);
+    }
+
     @PostMapping("/{id}/cancelar")
     public String cancelar(
             @PathVariable("id") Long id,
@@ -197,6 +208,12 @@ public class CitaController {
         Cita cita = citaRepository.findById(id).orElse(null);
         if (cita == null) {
             redirectAttributes.addFlashAttribute("mensajeError", "No se encontró la cita.");
+            return destino;
+        }
+
+        if (cita.getDoctor() != null) {
+            redirectAttributes.addFlashAttribute(
+                    "mensajeError", "Esta cita tiene doctor asignado: la atiende el doctor.");
             return destino;
         }
 

@@ -1,9 +1,11 @@
 package com.deltavet.service;
 
 import com.deltavet.model.Cita;
+import com.deltavet.model.Doctor;
 import com.deltavet.model.EstadoCita;
 import com.deltavet.model.Notificacion;
 import com.deltavet.repository.CitaRepository;
+import com.deltavet.repository.DoctorRepository;
 import com.deltavet.repository.HorarioDisponibleRepository;
 import com.deltavet.repository.NotificacionRepository;
 import java.time.LocalDateTime;
@@ -25,11 +27,14 @@ public class CitaService {
     private final CitaRepository citaRepository;
     private final HorarioDisponibleRepository horarioRepository;
     private final NotificacionRepository notificacionRepository;
+    private final DoctorRepository doctorRepository;
 
     public CitaService(
             CitaRepository citaRepository,
             HorarioDisponibleRepository horarioRepository,
-            NotificacionRepository notificacionRepository) {
+            NotificacionRepository notificacionRepository,
+            DoctorRepository doctorRepository) {
+        this.doctorRepository = doctorRepository;
         this.citaRepository = citaRepository;
         this.horarioRepository = horarioRepository;
         this.notificacionRepository = notificacionRepository;
@@ -85,6 +90,14 @@ public class CitaService {
 
         LocalDateTime anterior = cita.getFechaHora();
         cita.reprogramar(nuevaFechaHora, motivoLimpio);
+        // The doctor is kept only if they are free at the new time; otherwise reception has to assign another.
+        String avisoDoctor = "";
+        if (cita.getDoctor() != null
+                && citaRepository.existsByDoctorIdAndFechaHoraAndEstadoNotAndIdNot(
+                        cita.getDoctor().getId(), nuevaFechaHora, EstadoCita.CANCELADA, cita.getId())) {
+            cita.setDoctor(null);
+            avisoDoctor = " El doctor asignado no está libre a esa hora, así que la cita quedó sin doctor.";
+        }
         citaRepository.save(cita);
         if (clienteId == null) {
             notificacionRepository.save(new Notificacion(
@@ -98,7 +111,50 @@ public class CitaService {
                                     FECHA_HORA.format(nuevaFechaHora),
                                     motivoLimpio)));
         }
-        return Resultado.ok("Cita reprogramada correctamente.");
+        return Resultado.ok("Cita reprogramada correctamente." + avisoDoctor);
+    }
+
+    /** Reception assigns (or, with a null doctor, removes) the doctor of an active appointment. */
+    @Transactional
+    public Resultado asignarDoctor(Long citaId, Long doctorId) {
+        Cita cita = citaRepository.findById(citaId).orElse(null);
+        if (cita == null) {
+            return Resultado.error("No se encontró la cita.");
+        }
+        if (!cita.isActiva()) {
+            return Resultado.error("Solo se puede asignar doctor a citas pendientes o reprogramadas.");
+        }
+        if (doctorId == null) {
+            cita.setDoctor(null);
+            citaRepository.save(cita);
+            return Resultado.ok("La cita quedó sin doctor asignado.");
+        }
+        Doctor doctor = doctorRepository.findById(doctorId).orElse(null);
+        if (doctor == null || !doctor.isActivo()) {
+            return Resultado.error("El doctor no está disponible.");
+        }
+        if (!doctor.atiendeEn(cita.getSede())) {
+            return Resultado.error("El doctor no atiende en " + cita.getSede().getNombre() + ".");
+        }
+        if (cita.getDoctor() != null && cita.getDoctor().getId().equals(doctorId)) {
+            return Resultado.ok("La cita ya tenía asignado a ese doctor.");
+        }
+        if (citaRepository.existsByDoctorIdAndFechaHoraAndEstadoNotAndIdNot(
+                doctorId, cita.getFechaHora(), EstadoCita.CANCELADA, citaId)) {
+            return Resultado.error("El doctor ya tiene una cita a esa hora.");
+        }
+        cita.setDoctor(doctor);
+        citaRepository.save(cita);
+        notificacionRepository.save(new Notificacion(
+                cita.getCliente(),
+                "Tu cita de %s para %s del %s en %s será atendida por %s."
+                        .formatted(
+                                cita.getServicio().getEtiqueta(),
+                                cita.getMascota().getNombre(),
+                                FECHA_HORA.format(cita.getFechaHora()),
+                                cita.getSede().getNombre(),
+                                doctor.getNombre())));
+        return Resultado.ok("Doctor asignado: " + doctor.getNombre() + ".");
     }
 
     @Transactional

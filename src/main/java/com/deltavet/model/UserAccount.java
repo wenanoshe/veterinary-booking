@@ -34,7 +34,18 @@ public class UserAccount {
     @JoinColumn(name = "cliente_id", unique = true)
     private Cliente client;
 
+    @OneToOne(fetch = FetchType.EAGER)
+    @JoinColumn(name = "doctor_id", unique = true)
+    private Doctor doctor;
+
     protected UserAccount() {}
+
+    /** Account of a doctor; a doctor has no client behind it. */
+    public static UserAccount paraDoctor(String username, String passwordHash, Doctor doctor) {
+        UserAccount account = new UserAccount(username, passwordHash, UserRole.DOCTOR, (Cliente) null);
+        account.doctor = doctor;
+        return account;
+    }
 
     public UserAccount(String username, String passwordHash, UserRole role, Cliente client) {
         this.username = username;
@@ -61,5 +72,9 @@ public class UserAccount {
 
     public Cliente getClient() {
         return client;
+    }
+
+    public Doctor getDoctor() {
+        return doctor;
     }
 }

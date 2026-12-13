@@ -24,6 +24,7 @@ public class CustomerUserDetailsService implements UserDetailsService {
         return User.withUsername(account.getUsername())
                 .password(account.getPasswordHash())
                 .roles(account.getRole().name())
+                .disabled(account.getDoctor() != null && !account.getDoctor().isActivo())
                 .build();
     }
 }

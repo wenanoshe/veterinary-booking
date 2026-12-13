@@ -30,6 +30,8 @@ La aplicación inicia en <http://localhost:8080>.
 | `/citas/mis-citas` | Citas del cliente autenticado |
 | `/citas/` | Vista vacía temporal de recepción |
 | `/disponibilidad` | Publicar y revisar los horarios disponibles (recepción) |
+| `/doctores` | Crear y administrar doctores (recepción) |
+| `/doctor/citas` | Agenda del doctor: sus citas, estado y observación |
 | `/reportes` | Reporte de citas con filtros y descarga CSV (recepción) |
 | `/h2-console` | Consola web de H2 |
 
@@ -93,9 +95,9 @@ pierden al detenerla.
 
 Recepción puede consultar las citas por sede, periodo (ambos días incluidos),
 estado y servicio, ver los totales y descargar el resultado en CSV (separado
-por `;`). La descarga solo se ofrece cuando hay resultados. El rol de doctor
-todavía no existe, así que no tiene acceso. Como aún no hay forma de cambiar el
-estado de una cita, todas se crean como `Pendiente`.
+por `;`). La descarga solo se ofrece cuando hay resultados. También se filtra
+por doctor (o por citas "Sin asignar"), la tabla muestra el doctor de cada cita y
+el CSV incluye esa columna. El doctor no tiene acceso a Reportes.
 
 ## Disponibilidad de citas
 
@@ -119,6 +121,34 @@ recepción los cargue. Para demos locales, poner
 `deltavet.disponibilidad.datos-ejemplo=true` en `application.properties`
 publica los próximos 14 días (lunes a viernes, de 8:00 a 17:00, cada 30
 minutos) en todas las sedes si la tabla está vacía.
+
+## Doctores
+
+Los doctores tienen su propia cuenta; no se registran solos. Recepción los crea
+en `/doctores` (nombre, usuario, contraseña inicial y las sedes donde atienden),
+puede cambiar sus sedes y desactivarlos. **El cliente no elige doctor:**
+recepción lo asigna desde la columna "Doctor" de Reportes, y el cliente ve el
+nombre en "Mis citas" y recibe un aviso al asignarlo.
+
+Reglas de la asignación: la cita debe estar pendiente o reprogramada, el doctor
+activo y con esa sede, y sin otra cita a la misma hora (aunque sea en otra
+sede). Al reprogramar se conserva el doctor si está libre a la nueva hora; si no,
+la cita queda sin doctor. Desactivar un doctor o quitarle una sede deja sin
+doctor sus citas próximas, y un doctor desactivado no puede iniciar sesión. Si
+una cita tiene doctor, recepción ya no puede marcarla como atendida.
+
+Al iniciar sesión el doctor entra en **Mi agenda** (`/doctor/citas`): ve solo sus
+citas, por defecto desde hoy y con filtros de fecha y estado. Desde la hora de la
+cita puede marcarla como **Finalizada** (la observación es obligatoria) o como
+**Sin asistencia** (observación opcional), y después puede editar la
+observación. El cliente no ve la observación. Hoy hay una cita por horario y
+sede: el doctor es un dato de la cita, no amplía la capacidad.
+
+Las cuentas de doctor nuevas usan la contraseña que fija recepción, porque
+todavía no existe cambiar contraseña. Para demos locales, poner
+`deltavet.doctor-prueba.habilitado=true` crea al doctor **usuario `987654321`**,
+contraseña **`prueba123`**, en todas las sedes. Es una contraseña pública: nunca
+habilitarlo fuera de pruebas locales.
 
 ## Usuario de prueba
 
@@ -184,6 +214,7 @@ src/test/java/com/deltavet/
   ReporteTests.java           Pruebas de reportes
   ReprogramacionTests.java    Pruebas de reprogramación y avisos
   DisponibilidadTests.java    Pruebas de horarios disponibles
+  DoctorTests.java            Pruebas del rol de doctor
   UsuarioPruebaTests.java     Pruebas del usuario de prueba
   MisCitasAccionesTests.java  Pruebas de cancelar y reprogramar del cliente
 ```
