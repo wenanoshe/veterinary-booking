@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout('Disponibilidad', ~{::.page})}">
+<body>
+<div class="page">
+    <section class="container">
+        <h1>Disponibilidad de citas</h1>
+        <p>Publica los horarios en los que se puede agendar. Los clientes y recepción solo podrán elegir entre ellos.</p>
+
+        <p class="form-message form-message-success" role="status"
+           th:if="${mensajeExito}" th:text="${mensajeExito}"></p>
+        <p class="form-message form-message-error" role="alert"
+           th:if="${mensajeError}" th:text="${mensajeError}"></p>
+
+        <h2>Publicar horarios</h2>
+        <form th:action="@{/disponibilidad}" th:object="${disponibilidad}" method="post" id="formDisponibilidad">
+            <small class="field-error" th:if="${#fields.hasGlobalErrors()}" th:errors="*{global}"></small>
+
+            <fieldset>
+                <legend>Cobertura</legend>
+                <label><input type="radio" th:field="*{modo}" value="DIA"> Un día</label>
+                <label><input type="radio" th:field="*{modo}" value="SEMANA"> Una semana o rango de días</label>
+                <small class="field-error" th:errors="*{modo}"></small>
+            </fieldset>
+
+            <label for="sede">Sede</label>
+            <select th:field="*{sede}" id="sede"
+                    th:attr="aria-invalid=${validacionRealizada != null ? #fields.hasErrors('sede') : null}">
+                <option value="">Selecciona una sede</option>
+                <option th:each="s : ${sedes}" th:value="${s.id}" th:text="${s.nombre}"></option>
+            </select>
+            <small class="field-error" th:errors="*{sede}"></small>
+
+            <div class="grid">
+                <label>
+                    <span id="etiquetaDesde">Fecha</span>
+                    <input th:field="*{desde}" type="date"
+                           th:attr="aria-invalid=${validacionRealizada != null ? #fields.hasErrors('desde') : null}">
+                    <small class="field-error" th:errors="*{desde}"></small>
+                </label>
+                <label id="campoHasta">
+                    Hasta
+                    <input th:field="*{hasta}" type="date"
+                           th:attr="aria-invalid=${validacionRealizada != null ? #fields.hasErrors('hasta') : null}">
+                    <small class="field-error" th:errors="*{hasta}"></small>
+                </label>
+            </div>
+
+            <fieldset id="campoDias">
+                <legend>Días de la semana</legend>
+                <label th:each="dia : ${diasSemana}">
+                    <input type="checkbox" th:field="*{dias}" th:value="${dia.key}"> <span th:text="${dia.value}"></span>
+                </label>
+                <small class="field-error" th:errors="*{dias}"></small>
+            </fieldset>
+
+            <div class="grid">
+                <label>Desde la hora
+                    <input th:field="*{horaInicio}" type="time"
+                           th:attr="aria-invalid=${validacionRealizada != null ? #fields.hasErrors('horaInicio') : null}">
+                    <small class="field-error" th:errors="*{horaInicio}"></small>
+                </label>
+                <label>Hasta la hora
+                    <input th:field="*{horaFin}" type="time"
+                           th:attr="aria-invalid=${validacionRealizada != null ? #fields.hasErrors('horaFin') : null}">
+                    <small class="field-error" th:errors="*{horaFin}"></small>
+                </label>
+                <label>Duración de cada turno
+                    <select th:field="*{duracion}">
+                        <option th:each="d : ${duraciones}" th:value="${d}" th:text="|${d} minutos|"></option>
+                    </select>
+                    <small class="field-error" th:errors="*{duracion}"></small>
+                </label>
+            </div>
+
+            <button type="submit">Publicar horarios</button>
+        </form>
+
+        <h2>Horarios publicados</h2>
+        <form th:action="@{/disponibilidad}" method="get" class="grid filtro-agenda">
+            <label>Sede
+                <select name="sedeId">
+                    <option th:each="s : ${sedes}" th:value="${s.id}" th:text="${s.nombre}"
+                            th:selected="${sedeVista != null and s.id == sedeVista.id}"></option>
+                </select>
+            </label>
+            <label>Desde el día
+                <input type="date" name="fecha" th:value="${fechaVista}">
+            </label>
+            <button type="submit" class="secondary">Ver 7 días</button>
+        </form>
+
+        <p th:if="${#lists.isEmpty(agenda)}">No hay horarios publicados en estos días para esta sede.</p>
+        <article th:each="dia : ${agenda}">
+            <header>
+                <strong th:text="${dia.etiqueta}"></strong>
+                <form class="form-inline" th:action="@{/disponibilidad/eliminar-dia}" method="post">
+                    <input type="hidden" name="sedeId" th:value="${sedeVista.id}">
+                    <input type="hidden" name="dia" th:value="${dia.fecha}">
+                    <input type="hidden" name="fecha" th:value="${fechaVista}">
+                    <button type="submit" class="outline secondary">Quitar los sin cita</button>
+                </form>
+            </header>
+            <ul class="lista-horarios">
+                <li th:each="item : ${dia.horarios}" th:classappend="${item.situacion.clase}">
+                    <span th:text="${#temporals.format(item.hora, 'HH:mm')}"></span>
+                    <small th:text="${item.situacion.etiqueta}"></small>
+                    <form th:unless="${item.situacion.tieneCita()}" class="form-inline"
+                          th:action="@{/disponibilidad/{id}/eliminar(id=${item.id})}" method="post">
+                        <input type="hidden" name="sedeId" th:value="${sedeVista.id}">
+                        <input type="hidden" name="fecha" th:value="${fechaVista}">
+                        <button type="submit" class="outline secondary" aria-label="Quitar este horario"
+                                th:title="|Quitar ${#temporals.format(item.hora, 'HH:mm')}|">&times;</button>
+                    </form>
+                </li>
+            </ul>
+        </article>
+    </section>
+    <script>
+        const modos = document.querySelectorAll('input[name="modo"]');
+        function actualizarModo() {
+            const seleccionado = document.querySelector('input[name="modo"]:checked');
+            const semana = seleccionado && seleccionado.value === 'SEMANA';
+            document.getElementById('campoHasta').hidden = !semana;
+            document.getElementById('campoDias').hidden = !semana;
+            document.getElementById('etiquetaDesde').textContent = semana ? 'Desde' : 'Fecha';
+        }
+        modos.forEach((modo) => modo.addEventListener('change', actualizarModo));
+        actualizarModo();
+    </script>
+</div>
+</body>
+</html>

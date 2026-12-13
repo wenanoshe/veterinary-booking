@@ -27,6 +27,7 @@
                 <span class="badge-notificacion" th:if="${notificacionesPendientes != null and notificacionesPendientes > 0}"
                       th:text="${notificacionesPendientes}"
                       th:title="|${notificacionesPendientes} notificaciones pendientes|"></span></a></li>
+            <li th:if="${userRole == 'RECEPCIONISTA'}"><a th:href="@{/disponibilidad}">Disponibilidad</a></li>
             <li th:if="${userRole == 'RECEPCIONISTA'}"><a th:href="@{/reportes}">Reportes</a></li>
             <li th:if="${userRole == ''}"><a th:href="@{/acceso}">Acceso</a></li>
             <li th:if="${userRole == ''}"><a th:href="@{/registro}">Registro</a></li>

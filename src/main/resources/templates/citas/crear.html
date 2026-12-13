@@ -114,9 +114,15 @@
                 </select>
                 <small class="field-error" th:errors="*{service}"></small>
 
-                <label for="appointmentDateTime">Fecha y hora</label>
-                <input type="datetime-local" th:field="*{appointmentDateTime}" id="appointmentDateTime"
-                       th:attr="aria-invalid=${validacionRealizada != null ? #fields.hasErrors('appointmentDateTime') : null}">
+                <label for="fechaCita">Fecha</label>
+                <input type="date" id="fechaCita" th:value="${fechaCita}"
+                       th:attr="min=${#temporals.format(#temporals.createToday(), 'yyyy-MM-dd')}">
+
+                <label for="appointmentDateTime">Horario disponible</label>
+                <select name="appointmentDateTime" id="appointmentDateTime"
+                        th:attr="data-url=@{/citas/horarios},aria-invalid=${validacionRealizada != null ? #fields.hasErrors('appointmentDateTime') : null}">
+                    <th:block th:replace="~{citas/horarios :: opciones}"></th:block>
+                </select>
                 <small class="field-error" th:errors="*{appointmentDateTime}"></small>
             </fieldset>
 
@@ -160,6 +166,29 @@
             if (petId.selectedOptions.length && petId.selectedOptions[0].hidden) petId.value = '';
         }
 
+        const sedeCita = document.getElementById('sede');
+        const fechaCita = document.getElementById('fechaCita');
+        const horarioCita = document.getElementById('appointmentDateTime');
+
+        // The options come from the server, so the list always reflects the times that are still free.
+        async function cargarHorarios() {
+            if (!sedeCita.value || !fechaCita.value) {
+                horarioCita.innerHTML = '<option value="">Elige primero la sede y la fecha</option>';
+                return;
+            }
+            const consulta = new URLSearchParams({sedeId: sedeCita.value, fecha: fechaCita.value});
+            try {
+                const respuesta = await fetch(horarioCita.dataset.url + '?' + consulta);
+                horarioCita.innerHTML = respuesta.ok
+                        ? await respuesta.text()
+                        : '<option value="">No se pudieron cargar los horarios</option>';
+            } catch (error) {
+                horarioCita.innerHTML = '<option value="">No se pudieron cargar los horarios</option>';
+            }
+        }
+
+        sedeCita.addEventListener('change', cargarHorarios);
+        fechaCita.addEventListener('change', cargarHorarios);
         customerModeInputs.forEach((input) => input.addEventListener('change', updateCustomerFields));
         petModeInputs.forEach((input) => input.addEventListener('change', updatePetFields));
         if (customerId) customerId.addEventListener('change', filterPets);
