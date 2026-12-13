@@ -130,6 +130,13 @@ citas. La contraseña es pública: nunca habilitarlo fuera de pruebas locales.
 
 ## Reprogramación de citas
 
+El cliente puede **cancelar** o **reprogramar** sus propias citas desde "Mis
+citas", mientras estén pendientes o reprogramadas y todavía no hayan pasado. Al
+reprogramar elige una fecha y luego uno de los horarios libres de la sede de esa
+cita; el motivo es opcional (si lo deja vacío se guarda "Reprogramada por el
+cliente"). Cancelar pide confirmación y libera el horario. Un cliente no puede
+tocar citas ajenas, y no se le avisa de sus propios cambios.
+
 Al reprogramar una cita, recepción debe escribir un motivo (hasta 500
 caracteres) y la nueva fecha debe ser futura. La cita pasa al estado
 **Reprogramada** (un estado propio, que también se puede filtrar en reportes) y
@@ -178,6 +185,7 @@ src/test/java/com/deltavet/
   ReprogramacionTests.java    Pruebas de reprogramación y avisos
   DisponibilidadTests.java    Pruebas de horarios disponibles
   UsuarioPruebaTests.java     Pruebas del usuario de prueba
+  MisCitasAccionesTests.java  Pruebas de cancelar y reprogramar del cliente
 ```
 
 ## Tecnologías

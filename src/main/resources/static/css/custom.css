@@ -266,3 +266,10 @@ h1, h2, h3 {
     align-self: end;
     margin-bottom: 1rem;
 }
+
+
+/* Acciones del cliente en "Mis citas": dos botones en lugar de tres */
+.acciones-cita.acciones-cliente {
+    grid-template-columns: repeat(2, minmax(7rem, 1fr));
+    min-width: 16rem;
+}

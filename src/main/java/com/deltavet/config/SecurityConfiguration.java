@@ -18,7 +18,7 @@ public class SecurityConfiguration {
         http.authorizeHttpRequests(authorize -> authorize
                 .requestMatchers("/", "/registro", "/acceso", "/error")
                 .permitAll()
-                .requestMatchers("/css/**", "/img/**")
+                .requestMatchers("/css/**", "/img/**", "/js/**")
                 .permitAll()
                 .requestMatchers("/h2-console/**")
                 .permitAll()
@@ -34,7 +34,7 @@ public class SecurityConfiguration {
                 .hasAuthority(UserRole.RECEPCIONISTA.authority())
                 .requestMatchers("/citas/crear", "/citas")
                 .hasAnyAuthority(UserRole.CLIENTE.authority(), UserRole.RECEPCIONISTA.authority())
-                .requestMatchers("/citas/mis-citas")
+                .requestMatchers("/citas/mis-citas", "/citas/mis-citas/*/reprogramar", "/citas/mis-citas/*/cancelar")
                 .hasAuthority(UserRole.CLIENTE.authority())
                 .anyRequest()
                 .denyAll());
