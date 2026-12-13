@@ -23,6 +23,8 @@ public class SecurityConfiguration {
                 .permitAll()
                 .requestMatchers("/citas/")
                 .hasAuthority(UserRole.RECEPCIONISTA.authority())
+                .requestMatchers("/reportes", "/reportes/**")
+                .hasAuthority(UserRole.RECEPCIONISTA.authority())
                 .requestMatchers("/citas/crear", "/citas")
                 .hasAnyAuthority(UserRole.CLIENTE.authority(), UserRole.RECEPCIONISTA.authority())
                 .requestMatchers("/citas/mis-citas")
